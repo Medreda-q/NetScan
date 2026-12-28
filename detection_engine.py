@@ -67,6 +67,8 @@ import pyshark
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
+from config_loader import get as cfg
+
 logger = logging.getLogger(__name__)
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -331,17 +333,22 @@ def detect_anomalies(data):
     contamination=0.05 means: we expect roughly 5% of packets to be anomalous.
     This is tunable — lower values = fewer, higher-confidence anomalies.
     """
-    # Select numeric features for analysis
-    features = data[["Length", "Timestamp"]]
+    # Select numeric features for analysis (from config.yaml, with safe fallback)
+    configured_features = cfg("layer1.features", ["Length", "Timestamp"])
+    feature_cols = [c for c in configured_features if c in data.columns] if isinstance(configured_features, list) else []
+    if not feature_cols:
+        feature_cols = ["Length", "Timestamp"]
+    features = data[feature_cols]
 
     # Normalize features — StandardScaler brings both to zero mean, unit variance.
     # Without scaling, Timestamp (a large epoch number) would dominate Length.
     scaler = StandardScaler()
     scaled_features = scaler.fit_transform(features)
 
-    # Fit Isolation Forest model
-    # random_state=42 ensures reproducible results across runs
-    model = IsolationForest(contamination=0.05, random_state=42)
+    # Fit Isolation Forest model using config.yaml settings
+    contamination = float(cfg("layer1.contamination", 0.05))
+    random_state = int(cfg("layer1.random_state", 42))
+    model = IsolationForest(contamination=contamination, random_state=random_state)
     data = data.copy()
     data["Anomaly"] = model.fit_predict(scaled_features)
     data["anomaly_score"] = model.score_samples(scaled_features)
@@ -441,7 +448,7 @@ def analyze_anomalies(data):
 # ==============================================================================
 
 
-def aggregate_windows(df, window_size=5):
+def aggregate_windows(df, window_size=None):
     """
     [NEW — Layer 2 preprocessing]
     Group per-packet data into time-windowed, per-source behavioral profiles.
@@ -499,6 +506,10 @@ def aggregate_windows(df, window_size=5):
     pd.DataFrame where each row = one (Src_Address, time_window) behavioral
     profile with the 5 features above.
     """
+    if window_size is None:
+        window_size = cfg("layer2.window_size_seconds", 5)
+    window_size = max(1, float(window_size))
+
     df = df.copy()
 
     # Ensure Timestamp is numeric (float epoch seconds, e.g. 1685432100.123)
@@ -596,14 +607,11 @@ def detect_window_anomalies(window_df):
     """
     window_df = window_df.copy()
 
-    # The 5 behavioral features to feed into the model
-    feature_cols = [
-        "packet_count",
-        "avg_packet_length",
-        "unique_dst_ports",
-        "unique_dst_ips",
-        "syn_count",
-    ]
+    # The 5 behavioral features to feed into the model (from config.yaml)
+    configured_features = cfg("layer2.features", WINDOW_FEATURE_COLS)
+    feature_cols = [c for c in configured_features if c in window_df.columns] if isinstance(configured_features, list) else []
+    if not feature_cols:
+        feature_cols = list(WINDOW_FEATURE_COLS)
     features = window_df[feature_cols]
 
     # StandardScaler is critical here:
@@ -614,8 +622,11 @@ def detect_window_anomalies(window_df):
     scaler = StandardScaler()
     scaled_features = scaler.fit_transform(features)
 
-    # Fit and predict with Isolation Forest
-    model = IsolationForest(contamination=0.02, random_state=42)
+    # Fit and predict with Isolation Forest using config.yaml settings
+    model = IsolationForest(
+        contamination=float(cfg("layer2.contamination", 0.02)),
+        random_state=int(cfg("layer2.random_state", 42)),
+    )
     window_df["Anomaly"] = model.fit_predict(scaled_features)
     window_df["anomaly_score"] = model.score_samples(scaled_features)
 
@@ -625,8 +636,26 @@ def detect_window_anomalies(window_df):
     # Identify anomalous windows (Anomaly == -1)
     anomalous_mask = window_df["Anomaly"] == -1
 
-    # Minimum packet-count guard: suppress alerts on low-volume windows.
-    MIN_PACKETS_SCAN  = 2
+    # Thresholds come from config.yaml (layer2.scan / layer2.flood)
+    MIN_PACKETS_SCAN = int(cfg("layer2.scan.min_packets", 2))
+    BROAD_SWEEP_PORTS = int(cfg("layer2.scan.broad_sweep_ports", 15))
+    STEALTH_MIN_PORTS = int(cfg("layer2.scan.stealth_min_ports", 8))
+    STEALTH_RATIO = float(cfg("layer2.scan.stealth_ratio", 0.60))
+    SYN_MIN_PORTS = int(cfg("layer2.scan.syn_min_ports", 5))
+    SYN_COUNT_MIN = int(cfg("layer2.scan.syn_count_min", 5))
+    SYN_RATIO_MIN = float(cfg("layer2.scan.syn_ratio_min", 0.35))
+
+    SYN_FLOOD_MIN = int(cfg("layer2.flood.syn_flood_min", 15))
+    SYN_FLOOD_RATIO_MIN = int(cfg("layer2.flood.syn_flood_ratio_min", 8))
+    SYN_RATIO_TRIGGER = float(cfg("layer2.flood.syn_ratio_trigger", 0.20))
+    VOLUMETRIC_MIN_PACKETS = int(cfg("layer2.flood.volumetric_min_packets", 400))
+    VOLUMETRIC_MAX_PORTS = int(cfg("layer2.flood.volumetric_max_ports", 3))
+    VOLUMETRIC_MIN_AVG_LEN = float(cfg("layer2.flood.volumetric_min_avg_len", 900))
+    VOLUMETRIC_EXTREME_PKT = int(cfg("layer2.flood.volumetric_extreme_pkt", 1200))
+    HARD_FLOOD_SYN_MIN = int(cfg("layer2.flood.hard_flood_syn_min", 30))
+    HARD_FLOOD_PKT_MIN = int(cfg("layer2.flood.hard_flood_pkt_min", 500))
+    HARD_FLOOD_AVG_LEN_MIN = float(cfg("layer2.flood.hard_flood_avg_len_min", 800))
+    HARD_FLOOD_EXTREME_PKT = int(cfg("layer2.flood.hard_flood_extreme_pkt", 1200))
 
     # Port diversity ratio: (unique dst ports) / (total packets in window)
     port_diversity_ratio = (
@@ -634,38 +663,28 @@ def detect_window_anomalies(window_df):
     )
 
     # ── ML-based classification ─────────────────────────────────────────────
-    # Port scan criteria:
-    # 1. Broad port sweep: contacting >= 15 distinct ports
-    # 2. Sequential stealth scan: >= 8 ports with high diversity ratio (>= 0.60)
-    # 3. SYN port scan: >= 5 ports with syn_count >= 5 and ratio >= 0.35
     port_scan_mask = (
         anomalous_mask
         & (window_df["syn_count"] > 0)
         & (
-            (window_df["unique_dst_ports"] >= 15)
-            | ((window_df["unique_dst_ports"] >= 8) & (port_diversity_ratio >= 0.60))
-            | ((window_df["unique_dst_ports"] >= 5) & (window_df["syn_count"] >= 5) & (port_diversity_ratio >= 0.35))
+            (window_df["unique_dst_ports"] >= BROAD_SWEEP_PORTS)
+            | ((window_df["unique_dst_ports"] >= STEALTH_MIN_PORTS) & (port_diversity_ratio >= STEALTH_RATIO))
+            | ((window_df["unique_dst_ports"] >= SYN_MIN_PORTS) & (window_df["syn_count"] >= SYN_COUNT_MIN) & (port_diversity_ratio >= SYN_RATIO_MIN))
         )
         & (window_df["packet_count"] >= MIN_PACKETS_SCAN)
     )
 
-    # Flood / DDoS criteria:
-    # True floods have one of three signatures:
-    # 1. SYN Flood: high syn_count (many half-open connections, no ACK)
-    # 2. Volumetric Amplification: very large avg packet size (near MTU, >= 900 bytes)
-    #    combined with high volume — characteristic of UDP/ICMP reflection attacks.
-    # 3. Extreme packet rate: >= 400 packets on <= 3 ports.
-    # Normal web downloads: syn_count ~ 0, avg_packet_length ~ 60-1500 bytes but LOW volume.
+    # Flood / DDoS criteria
     is_syn_flood = (
-        (window_df["syn_count"] >= 15)
-        | ((window_df["syn_count"] >= 8) & ((window_df["syn_count"] / window_df["packet_count"].replace(0, 1)) >= 0.20))
+        (window_df["syn_count"] >= SYN_FLOOD_MIN)
+        | ((window_df["syn_count"] >= SYN_FLOOD_RATIO_MIN) & ((window_df["syn_count"] / window_df["packet_count"].replace(0, 1)) >= SYN_RATIO_TRIGGER))
     )
     is_volumetric_flood = (
-        (window_df["packet_count"] >= 400)
-        & (window_df["unique_dst_ports"] <= 3)
+        (window_df["packet_count"] >= VOLUMETRIC_MIN_PACKETS)
+        & (window_df["unique_dst_ports"] <= VOLUMETRIC_MAX_PORTS)
         & (
-            (window_df.get("avg_packet_length", 0) >= 900)  # large-frame amplification
-            | (window_df["packet_count"] >= 1200)            # extreme rate regardless of size
+            (window_df["avg_packet_length"] >= VOLUMETRIC_MIN_AVG_LEN)
+            | (window_df["packet_count"] >= VOLUMETRIC_EXTREME_PKT)
         )
     )
     flood_mask = (
@@ -678,9 +697,9 @@ def detect_window_anomalies(window_df):
     window_df.loc[port_scan_mask, "Anomaly_Type"] = "Port Scan"
     window_df.loc[flood_mask, "Anomaly_Type"] = "Flood / DDoS"
 
-    # ── Hard-coded rule: catch stealthy/slow scans the ML model may miss ─────
-    HARD_SCAN_MIN_PORTS = 25
-    HARD_SCAN_MIN_RATIO = 0.50
+    # ── Deterministic guard: catch stealthy/slow scans the ML model may miss ──
+    HARD_SCAN_MIN_PORTS = int(cfg("layer2.scan.hard_scan_min_ports", 25))
+    HARD_SCAN_MIN_RATIO = float(cfg("layer2.scan.hard_scan_min_ratio", 0.50))
     hard_scan_mask = (
         (window_df["syn_count"] > 0)
         & (
@@ -692,16 +711,16 @@ def detect_window_anomalies(window_df):
     window_df.loc[hard_scan_mask, "Anomaly"] = -1
     window_df.loc[hard_scan_mask, "Anomaly_Type"] = "Port Scan"
 
-    # ── Hard-coded rule: catch high-volume floods the ML model may miss ──────
+    # ── Deterministic guard: catch high-volume floods the ML model may miss ──
     hard_flood_mask = (
         (window_df["unique_dst_ports"] <= 5)
         & (
-            (window_df["syn_count"] >= 30)
+            (window_df["syn_count"] >= HARD_FLOOD_SYN_MIN)
             | (
-                (window_df["packet_count"] >= 500)
+                (window_df["packet_count"] >= HARD_FLOOD_PKT_MIN)
                 & (
-                    (window_df.get("avg_packet_length", 0) >= 800)
-                    | (window_df["packet_count"] >= 1200)
+                    (window_df["avg_packet_length"] >= HARD_FLOOD_AVG_LEN_MIN)
+                    | (window_df["packet_count"] >= HARD_FLOOD_EXTREME_PKT)
                 )
             )
         )
@@ -847,7 +866,14 @@ def capture_live_packets(interface=None, timeout=5):
             raise PermissionError(err_msg) from e_scapy
 
 
-def calibrate_baseline(df_packets, window_size=5, contamination=0.02):
+def filter_local_packets(df_packets, local_ip):
+    """Remove packets sent by the analyst machine itself from a capture DataFrame."""
+    if df_packets is None or df_packets.empty or not local_ip or "Src_Address" not in df_packets.columns:
+        return df_packets
+    return df_packets[df_packets["Src_Address"] != local_ip].reset_index(drop=True)
+
+
+def calibrate_baseline(df_packets, window_size=None, contamination=None):
     """
     Phase 1: Calibrate baseline Isolation Forest and StandardScaler from session traffic.
 
@@ -862,13 +888,20 @@ def calibrate_baseline(df_packets, window_size=5, contamination=0.02):
     (scaler, model, window_df) : fitted StandardScaler, fitted IsolationForest,
                                  and the aggregated calibration DataFrame.
     """
+    if window_size is None:
+        window_size = cfg("layer2.window_size_seconds", 5)
+    if contamination is None:
+        contamination = float(cfg("layer2.contamination", 0.02))
     if df_packets.empty:
         window_df = pd.DataFrame(columns=WINDOW_FEATURE_COLS + ["Src_Address", "time_window"])
     else:
         window_df = aggregate_windows(df_packets, window_size=window_size)
 
     scaler = StandardScaler()
-    model = IsolationForest(contamination=contamination, random_state=42)
+    model = IsolationForest(
+        contamination=float(contamination),
+        random_state=int(cfg("layer2.random_state", 42)),
+    )
 
     if len(window_df) >= 2:
         # Check for near-zero variance across all feature columns (e.g. synthetic/constant traffic)
@@ -895,7 +928,7 @@ def calibrate_baseline(df_packets, window_size=5, contamination=0.02):
     return scaler, model, window_df
 
 
-def score_monitoring_window(df_packets, scaler, model, window_size=5):
+def score_monitoring_window(df_packets, scaler, model, window_size=None):
     """
     Phase 2: Score a monitoring time window against the calibrated baseline.
 
@@ -913,6 +946,8 @@ def score_monitoring_window(df_packets, scaler, model, window_size=5):
     -------
     pd.DataFrame with aggregate metrics, Anomaly (-1 or 1), and Anomaly_Type.
     """
+    if window_size is None:
+        window_size = cfg("layer2.window_size_seconds", 5)
     if df_packets.empty:
         return pd.DataFrame(
             columns=WINDOW_FEATURE_COLS + ["Src_Address", "time_window", "Anomaly", "Anomaly_Type"]
@@ -931,40 +966,53 @@ def score_monitoring_window(df_packets, scaler, model, window_size=5):
 
     anomalous_mask = window_df["Anomaly"] == -1
 
-    # Minimum packet-count guards — prevents low-volume normal traffic from being mislabelled.
-    MIN_PACKETS_SCAN  = 2
+    # Thresholds come from config.yaml (layer2.scan / layer2.flood)
+    MIN_PACKETS_SCAN = int(cfg("layer2.scan.min_packets", 2))
+    BROAD_SWEEP_PORTS = int(cfg("layer2.scan.broad_sweep_ports", 15))
+    STEALTH_MIN_PORTS = int(cfg("layer2.scan.stealth_min_ports", 8))
+    STEALTH_RATIO = float(cfg("layer2.scan.stealth_ratio", 0.60))
+    SYN_MIN_PORTS = int(cfg("layer2.scan.syn_min_ports", 5))
+    SYN_COUNT_MIN = int(cfg("layer2.scan.syn_count_min", 5))
+    SYN_RATIO_MIN = float(cfg("layer2.scan.syn_ratio_min", 0.35))
+    SYN_FLOOD_MIN = int(cfg("layer2.flood.syn_flood_min", 15))
+    SYN_FLOOD_RATIO_MIN = int(cfg("layer2.flood.syn_flood_ratio_min", 8))
+    SYN_RATIO_TRIGGER = float(cfg("layer2.flood.syn_ratio_trigger", 0.20))
+    VOLUMETRIC_MIN_PACKETS = int(cfg("layer2.flood.volumetric_min_packets", 400))
+    VOLUMETRIC_MAX_PORTS = int(cfg("layer2.flood.volumetric_max_ports", 3))
+    VOLUMETRIC_MIN_AVG_LEN = float(cfg("layer2.flood.volumetric_min_avg_len", 900))
+    VOLUMETRIC_EXTREME_PKT = int(cfg("layer2.flood.volumetric_extreme_pkt", 1200))
+    HARD_FLOOD_SYN_MIN = int(cfg("layer2.flood.hard_flood_syn_min", 30))
+    HARD_FLOOD_PKT_MIN = int(cfg("layer2.flood.hard_flood_pkt_min", 500))
+    HARD_FLOOD_AVG_LEN_MIN = float(cfg("layer2.flood.hard_flood_avg_len_min", 800))
+    HARD_FLOOD_EXTREME_PKT = int(cfg("layer2.flood.hard_flood_extreme_pkt", 1200))
 
     port_diversity_ratio = (
         window_df["unique_dst_ports"] / window_df["packet_count"].replace(0, 1)
     )
 
     # ── ML-based classification ─────────────────────────────────────────────
-    # Port scan criteria:
-    # 1. Broad port sweep: contacting >= 15 distinct ports
-    # 2. Sequential stealth scan: >= 8 ports with high diversity ratio (>= 0.60)
-    # 3. SYN port scan: >= 5 ports with syn_count >= 5 and ratio >= 0.35
     port_scan_mask = (
         anomalous_mask
         & (window_df["syn_count"] > 0)
         & (
-            (window_df["unique_dst_ports"] >= 15)
-            | ((window_df["unique_dst_ports"] >= 8) & (port_diversity_ratio >= 0.60))
-            | ((window_df["unique_dst_ports"] >= 5) & (window_df["syn_count"] >= 5) & (port_diversity_ratio >= 0.35))
+            (window_df["unique_dst_ports"] >= BROAD_SWEEP_PORTS)
+            | ((window_df["unique_dst_ports"] >= STEALTH_MIN_PORTS) & (port_diversity_ratio >= STEALTH_RATIO))
+            | ((window_df["unique_dst_ports"] >= SYN_MIN_PORTS) & (window_df["syn_count"] >= SYN_COUNT_MIN) & (port_diversity_ratio >= SYN_RATIO_MIN))
         )
         & (window_df["packet_count"] >= MIN_PACKETS_SCAN)
     )
 
     # Flood / DDoS criteria (same logic as detect_window_anomalies):
     is_syn_flood = (
-        (window_df["syn_count"] >= 15)
-        | ((window_df["syn_count"] >= 8) & ((window_df["syn_count"] / window_df["packet_count"].replace(0, 1)) >= 0.20))
+        (window_df["syn_count"] >= SYN_FLOOD_MIN)
+        | ((window_df["syn_count"] >= SYN_FLOOD_RATIO_MIN) & ((window_df["syn_count"] / window_df["packet_count"].replace(0, 1)) >= SYN_RATIO_TRIGGER))
     )
     is_volumetric_flood = (
-        (window_df["packet_count"] >= 400)
-        & (window_df["unique_dst_ports"] <= 3)
+        (window_df["packet_count"] >= VOLUMETRIC_MIN_PACKETS)
+        & (window_df["unique_dst_ports"] <= VOLUMETRIC_MAX_PORTS)
         & (
-            (window_df.get("avg_packet_length", 0) >= 900)
-            | (window_df["packet_count"] >= 1200)
+            (window_df["avg_packet_length"] >= VOLUMETRIC_MIN_AVG_LEN)
+            | (window_df["packet_count"] >= VOLUMETRIC_EXTREME_PKT)
         )
     )
     flood_mask = (
@@ -977,9 +1025,9 @@ def score_monitoring_window(df_packets, scaler, model, window_size=5):
     window_df.loc[port_scan_mask, "Anomaly_Type"] = "Port Scan"
     window_df.loc[flood_mask, "Anomaly_Type"] = "Flood / DDoS"
 
-    # ── Hard-coded rule: catch stealthy/slow scans the ML model may miss ─────
-    HARD_SCAN_MIN_PORTS = 25
-    HARD_SCAN_MIN_RATIO = 0.50
+    # ── Deterministic guard: catch stealthy/slow scans the ML model may miss ──
+    HARD_SCAN_MIN_PORTS = int(cfg("layer2.scan.hard_scan_min_ports", 25))
+    HARD_SCAN_MIN_RATIO = float(cfg("layer2.scan.hard_scan_min_ratio", 0.50))
     hard_scan_mask = (
         (window_df["syn_count"] > 0)
         & (
@@ -991,16 +1039,16 @@ def score_monitoring_window(df_packets, scaler, model, window_size=5):
     window_df.loc[hard_scan_mask, "Anomaly"] = -1
     window_df.loc[hard_scan_mask, "Anomaly_Type"] = "Port Scan"
 
-    # ── Hard-coded rule: catch high-volume floods the ML model may miss ──────
+    # ── Deterministic guard: catch high-volume floods the ML model may miss ──
     hard_flood_mask = (
         (window_df["unique_dst_ports"] <= 5)
         & (
-            (window_df["syn_count"] >= 30)
+            (window_df["syn_count"] >= HARD_FLOOD_SYN_MIN)
             | (
-                (window_df["packet_count"] >= 500)
+                (window_df["packet_count"] >= HARD_FLOOD_PKT_MIN)
                 & (
-                    (window_df.get("avg_packet_length", 0) >= 800)
-                    | (window_df["packet_count"] >= 1200)
+                    (window_df["avg_packet_length"] >= HARD_FLOOD_AVG_LEN_MIN)
+                    | (window_df["packet_count"] >= HARD_FLOOD_EXTREME_PKT)
                 )
             )
         )
@@ -1022,7 +1070,7 @@ def run_live_detection(
     callback=None,
     stop_event=None,
     packet_source=None,
-    filter_local_ip=True,
+    filter_local_ip=None,
 ):
     """
     Run live two-phase network anomaly detection.
@@ -1048,6 +1096,9 @@ def run_live_detection(
     packet_source        : callable or None — custom capture function(interface, timeout)
     """
     capture_fn = packet_source or capture_live_packets
+    if filter_local_ip is None:
+        filter_local_ip = bool(cfg("live.exclude_local_ip", True))
+    local_ip = get_local_ip() if filter_local_ip else None
 
     # Verify capture driver / permissions before entering loop
     try:
@@ -1069,6 +1120,7 @@ def run_live_detection(
 
     start_calib = time.time()
     calib_packets = []
+    test_df = filter_local_packets(test_df, local_ip)
     if not test_df.empty:
         calib_packets.append(test_df)
 
@@ -1102,7 +1154,7 @@ def run_live_detection(
             break
 
         timeout = min(step_slice, remaining) if remaining > 0 else 1
-        pkts = capture_fn(interface=interface, timeout=timeout)
+        pkts = filter_local_packets(capture_fn(interface=interface, timeout=timeout), local_ip)
         if not pkts.empty:
             calib_packets.append(pkts)
 
@@ -1148,7 +1200,7 @@ def run_live_detection(
                 break
 
             window_idx += 1
-            pkts = capture_fn(interface=interface, timeout=window_size)
+            pkts = filter_local_packets(capture_fn(interface=interface, timeout=window_size), local_ip)
             scored_win = score_monitoring_window(
                 pkts, scaler, baseline_model, window_size=window_size
             )

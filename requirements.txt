@@ -8,28 +8,26 @@
 # ==============================================================================
 
 # Packet capture parsing (pyshark with native scapy fallback)
-pyshark
-scapy
+pyshark>=0.6
+scapy>=2.5
 
 # Data manipulation and aggregation
-pandas
+pandas>=1.5
 
 # Machine learning — Isolation Forest
-scikit-learn
+scikit-learn>=1.2
 
 # Plotting
-matplotlib
-plotly>=5.18.0
+matplotlib>=3.6
+plotly>=5.18
 
 # Interactive dashboard
-streamlit
+streamlit>=1.28
 
 # Image processing (logo validation & report generator)
-pillow
+pillow>=9.0
 
 # Configuration file support
-pyyaml
+pyyaml>=6.0
 
-# Linting (dev)
-ruff
-
+# Dev tools (ruff, pytest) are listed in pyproject.toml [project.optional-dependencies].dev

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.8%2B-blue.svg?logo=python&logoColor=white" alt="Python Version" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.9%2B-blue.svg?logo=python&logoColor=white" alt="Python Version" /></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" /></a>
   <a href="https://github.com/Medreda-q/NetScan"><img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg" alt="Platform" /></a>
   <a href="https://scikit-learn.org/"><img src="https://img.shields.io/badge/Algorithm-Isolation%20Forest-orange.svg?logo=scikitlearn&logoColor=white" alt="Machine Learning" /></a>
@@ -110,7 +110,7 @@ By employing **Isolation Forest** algorithms, NetScan isolates anomalies instead
       [ SOC Incident Dashboard ]          [ Automated Defense ]
       • Interactive Visualizations        • Linux iptables Drop Rules
       • Executive PDF/HTML Reports        • Windows Netsh Block Rules
-      • Persistent JSON Audit Trail       • Discord Webhook SIEM Alerts
+      • Persistent JSON Audit Trail       • Manual firewall command copy
 ```
 
 ### Layer 1 — Microscopic Per-Packet Anomaly Detection
@@ -135,20 +135,17 @@ Layer 1 operates at the individual frame level, parsing packet headers to detect
 
 A stealth TCP SYN port scan (e.g., `nmap -sS`) transmits regular 40-to-60 byte SYN packets that look completely benign to Layer 1. Layer 2 aggregates traffic over sliding time windows (default: **5 seconds**) grouped by `(Src_Address, time_window)` to detect multi-packet behavioral patterns.
 
-- **Algorithm**: Isolation Forest (`contamination=0.10`, `random_state=42`)
+- **Algorithm**: Isolation Forest (`contamination=0.02`, `random_state=42`)
 - **Behavioral Feature Vector (5 Metrics)**:
   1. `packet_count`: Total packets transmitted by the source IP during the window.
   2. `avg_packet_length`: Mean frame size across the window.
   3. `unique_dst_ports`: Port diversity (number of distinct destination ports targeted).
   4. `unique_dst_ips`: Host diversity (number of distinct target destination IPs).
   5. `syn_count`: Total count of TCP SYN packets transmitted without ACK confirmation.
-- **Mathematical Threat Classification**:
-  - **Port Scan**: Detected when the window is classified as an anomaly AND the port dispersion ratio satisfies:
-    $$\frac{\text{unique\_dst\_ports}}{\text{packet\_count}} > 0.5$$
-    *(A source contacting a high proportion of distinct ports relative to total packets is the definitive signature of port reconnaissance).*
-  - **Flood / DDoS**: Detected when the window is an anomaly with a concentrated target profile:
-    $$\frac{\text{unique\_dst\_ports}}{\text{packet\_count}} \le 0.5$$
-    *(Massive packet transmission rates concentrated on one or few ports, characteristic of SYN floods, UDP floods, or volumetric denial-of-service).*
+- **Threat Classification** (thresholds live in `config.yaml` under `layer2.scan` and `layer2.flood`):
+  - **Port Scan**: The window is flagged as an anomaly AND meets one port-scan rule (for example: at least 15 unique ports, or at least 8 ports with diversity ratio ≥ 0.60, or at least 5 ports with at least 5 SYN packets and ratio ≥ 0.35).
+  - **Flood / DDoS**: The window is flagged as an anomaly with a concentrated target profile (at most 5 unique ports) AND meets a flood rule (for example: at least 15 SYN packets, or at least 400 packets on at most 3 ports with large frames).
+  - Deterministic guard rules also flag clear scans (≥ 25 ports) and high-volume floods, even if the model misses them.
 
 <p align="center">
   <img src="assets/port_diversity_ratio.png" alt="Port Diversity Ratio Signature" width="70%" />
@@ -171,8 +168,8 @@ For live network surveillance, NetScan introduces a **two-phase adaptive stream 
 
 ## SOC Response, Remediation & Reporting
 
-### 1. Automated Defensive Firewall Remediation
-Whenever an anomalous host or port scan is confirmed, NetScan generates tailored kernel-level firewall commands for instant isolation:
+### 1. Defensive Firewall Command Generation
+Whenever an anomalous host or port scan is confirmed, NetScan generates tailored kernel-level firewall commands. NetScan only generates text: it does not apply these rules automatically. An administrator must run the command:
 - **Linux (`iptables`)**:
   ```bash
   iptables -A INPUT -s <OFFENDING_IP> -j DROP
@@ -216,7 +213,7 @@ flowchart TD
     subgraph Layer 2: Behavioral Windows
         C --> I[Window Aggregator 5s Buckets]
         I --> J[5D Behavioral Vector Extraction]
-        J --> K[Isolation Forest Contamination: 0.10]
+        J --> K[Isolation Forest Contamination: 0.02]
         K --> L{Score == -1?}
         L -- Yes --> M{Port Dispersion Ratio > 0.5?}
         M -- Yes --> N[Classified: Port Scan]
@@ -239,7 +236,7 @@ flowchart TD
 ## Prerequisites & Environment Setup
 
 ### System Requirements
-- **Python**: Version 3.8 or higher.
+- **Python**: Version 3.9 or higher.
 - **Operating System**: Linux (Kali, Ubuntu, Debian, CentOS), Windows 10/11, or macOS.
 
 ### Driver & Packet Capture Requirements
@@ -410,14 +407,11 @@ When executing analyses, NetScan generates structured forensic outputs for downs
 The repository contains automated test suites to verify detection logic and regression integrity:
 
 ```bash
-# Run unit and smoke tests (synthetic traffic validation)
+# Run smoke tests (synthetic traffic validation). Also collectable by pytest.
 python test_smoke.py
-
-# Run end-to-end detection test against authentic Nmap attack PCAP
-python test_detection_pcap.py
 ```
 
-Both tests validate model convergence, feature scaling, window aggregation boundaries, and anomaly classification rules.
+The smoke tests validate model convergence, feature scaling, window aggregation boundaries, anomaly classification rules, audit logging, report generation, and brand assets.
 
 <p align="center">
   <img src="assets/benchmark_metrics.png" alt="Evaluation on Forensic Benchmark Metrics" width="85%" />
@@ -431,20 +425,29 @@ Both tests validate model convergence, feature scaling, window aggregation bound
 NetScan/
 ├── assets/                     # Official brand logos (SVG/PNG/ICO), diagrams & UI previews
 ├── alerting.py                 # Incident management & firewall rule generation
-├── alerts_history.json         # Persistent JSON audit log for SOC incidents
+├── alerts_history.json         # Generated at runtime: persistent JSON audit log
+├── config.yaml                 # All tunable parameters (contamination, thresholds, UI)
+├── config_loader.py            # Typed dot-notation loader for config.yaml
 ├── dashboard.py                # Streamlit web SOC console & interactive visualizations
 ├── detection_engine.py         # Core dual-layer Isolation Forest & live capture engine
-├── netscan.py                  # Kali-style terminal launcher & auto-bootstrapper
+├── geoip_resolver.py           # Offline IP geolocation display helper
+├── i18n.py                     # Interface translations (FR / EN / ES)
+├── locales/                    # Translation JSON files
+├── netscan.py                  # Kali-style terminal launcher & environment checker
 ├── netscan.bat                 # Windows one-click execution script
 ├── netscan.sh                  # Linux / Kali shell launcher
 ├── report_generator.py         # Executive HTML & printable PDF report builder
 ├── requirements.txt            # Python package dependencies
 ├── setup.py                    # Standard setuptools packaging script
-├── test_smoke.py               # Unit and integration test suite
-├── test_detection_pcap.py      # E2E forensic validation against sample attack capture
-├── sample_nmap_attack.pcap     # Sample forensic capture containing real Nmap scan & flood
-└── sample_analyzed_packets.csv # Sample extracted forensic dataset
+├── test_smoke.py               # Smoke test suite (script and pytest compatible)
+├── ui_charts.py                # Plotly chart builders
+├── ui_components.py            # Reusable dashboard UI components
+└── sample_nmap_attack.pcap     # Sample forensic capture containing real Nmap scan & flood
 ```
+
+## Configuration
+
+All tunable settings live in `config.yaml`: contamination per layer, Layer 2 scan/flood thresholds, live capture timings, alert log path/limit, and dashboard options. The code reads these values at startup. Edit the YAML file instead of changing Python constants.
 
 ---
 

@@ -6,6 +6,7 @@ Generates executive-ready HTML & printable PDF incident forensic reports.
 """
 
 import base64
+import html as html_lib
 import os
 from datetime import datetime
 
@@ -56,7 +57,7 @@ def generate_html_incident_report(
     port_scans = stats.get("port_scan_count", 0)
     floods = stats.get("flood_count", 0)
     pkt_anomalies = stats.get("packet_anomaly_count", 0)
-    source_target = stats.get("source_target", "Session Réseau / Capture PCAP")
+    source_target = str(stats.get("source_target", "Session Réseau / Capture PCAP"))
     now_str = datetime.now().strftime("%d/%m/%Y à %H:%M:%S")
 
     # Anomalous windows table rows
@@ -64,11 +65,11 @@ def generate_html_incident_report(
     if anomalous_windows is not None and len(anomalous_windows) > 0:
         records = anomalous_windows if isinstance(anomalous_windows, list) else anomalous_windows.to_dict("records")
         for w in records[:30]:  # limit to top 30
-            src = w.get("Src_Address", w.get("src_address", "N/A"))
-            atype = w.get("Anomaly_Type", w.get("anomaly_type", "Anomaly"))
-            pkts = w.get("packet_count", "N/A")
-            ports = w.get("unique_dst_ports", "N/A")
-            time_w = w.get("time_window", "N/A")
+            src = html_lib.escape(str(w.get("Src_Address", w.get("src_address", "N/A"))))
+            atype = html_lib.escape(str(w.get("Anomaly_Type", w.get("anomaly_type", "Anomaly"))))
+            pkts = html_lib.escape(str(w.get("packet_count", "N/A")))
+            ports = html_lib.escape(str(w.get("unique_dst_ports", "N/A")))
+            time_w = html_lib.escape(str(w.get("time_window", "N/A")))
             badge_class = "badge-danger" if "Port Scan" in str(atype) or "Flood" in str(atype) else "badge-warning"
             window_rows += f"""
             <tr>
@@ -264,7 +265,7 @@ def generate_html_incident_report(
                 <div><strong>Analyste :</strong> Mohamed Reda QIYAOUI</div>
                 <div><strong>Système :</strong> NetScan NIDS/NIPS</div>
                 <div><strong>Généré le :</strong> {now_str}</div>
-                <div><strong>Cible :</strong> {source_target}</div>
+                <div><strong>Cible :</strong> {html_lib.escape(source_target)}</div>
             </div>
         </div>
 

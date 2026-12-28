@@ -69,8 +69,8 @@ CORE_PACKAGES = {
 }
 
 
-def check_and_install_python_packages():
-    """Check for missing Python packages and auto-install them via pip."""
+def check_python_packages():
+    """Check for missing Python packages. Never installs anything automatically."""
     missing = []
     for import_name, pip_name in CORE_PACKAGES.items():
         try:
@@ -80,22 +80,9 @@ def check_and_install_python_packages():
 
     if missing:
         print(f"{Colors.YELLOW}[!] Dépendances Python manquantes : {', '.join(missing)}{Colors.RESET}")
-        print(f"{Colors.CYAN}[*] Installation automatique des paquets requis via pip...{Colors.RESET}")
-        req_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "requirements.txt")
-        extra_args = ["--break-system-packages"] if platform.system() == "Linux" else []
-        try:
-            if os.path.exists(req_file):
-                cmd = [sys.executable, "-m", "pip", "install"] + extra_args + ["-r", req_file]
-            else:
-                cmd = [sys.executable, "-m", "pip", "install"] + extra_args + missing
-            
-            subprocess.check_call(cmd)
-
-            print(f"{Colors.GREEN}[+] Toutes les dépendances Python ont été installées avec succès !{Colors.RESET}\n")
-        except Exception as e:
-            print(f"{Colors.RED}[-] Échec de l'installation automatique : {e}{Colors.RESET}")
-            print(f"{Colors.YELLOW}[*] Veuillez exécuter manuellement : pip install -r requirements.txt{Colors.RESET}\n")
-            return False
+        print(f"{Colors.CYAN}[*] Installez-les dans un environnement virtuel avec :{Colors.RESET}")
+        print(f"    {sys.executable} -m pip install -r requirements.txt\n")
+        return False
     return True
 
 
@@ -149,37 +136,16 @@ def is_npcap_installed():
 
 
 def install_npcap_windows():
-    """Offer automatic installation of Npcap on Windows."""
-    print(f"\n{Colors.CYAN}[*] Démarrage de l'installation du pilote Npcap...{Colors.RESET}")
-
-    import tempfile
-    import urllib.request
-
-    installer_url = "https://npcap.com/dist/npcap-1.89.exe"
-    temp_dir = tempfile.gettempdir()
-    installer_path = os.path.join(temp_dir, "npcap_installer.exe")
-
-    print(f"{Colors.CYAN}[*] Téléchargement de l'installateur Npcap officiel depuis {installer_url}...{Colors.RESET}")
+    """Show manual Npcap installation instructions. Never downloads or runs an installer."""
+    print(f"\n{Colors.CYAN}[*] Installation manuelle de Npcap requise.{Colors.RESET}")
+    print(f"    1. Ouvrez https://npcap.com/#download dans votre navigateur.")
+    print(f"    2. Téléchargez l'installateur officiel et vérifiez sa signature.")
+    print(f"{Colors.BOLD}{Colors.YELLOW}    3. Cochez 'Install Npcap in WinPcap API-compatible Mode' lors de l'installation.{Colors.RESET}")
     try:
-        req = urllib.request.Request(installer_url, headers={"User-Agent": "Mozilla/5.0 NetScan-Downloader"})
-        with urllib.request.urlopen(req) as resp, open(installer_path, "wb") as out_f:
-            out_f.write(resp.read())
-        print(f"{Colors.GREEN}[+] Téléchargement terminé ! Lancement de l'installateur...{Colors.RESET}")
-        print(f"{Colors.BOLD}{Colors.YELLOW}>> IMPORTANT : Cochez 'Install Npcap in WinPcap API-compatible Mode' lors de l'installation <<{Colors.RESET}")
-        
-        # Exécution de l'installateur avec élévation
-        if hasattr(os, "startfile"):
-            os.startfile(installer_path)
-        else:
-            subprocess.Popen([installer_path], shell=True)
-            
-        print(f"{Colors.CYAN}[*] Veuillez terminer l'installation dans la fenêtre qui s'est ouverte, puis revenez ici.{Colors.RESET}")
         input("Appuyez sur Entrée une fois l'installation de Npcap terminée...")
-        return is_npcap_installed()
-    except Exception as e:
-        print(f"{Colors.RED}[-] Échec du téléchargement automatique : {e}{Colors.RESET}")
-        print(f"{Colors.YELLOW}[*] Veuillez télécharger manuellement depuis : https://npcap.com/#download{Colors.RESET}")
-        return False
+    except EOFError:
+        pass
+    return is_npcap_installed()
 
 
 def check_driver_health(verbose=True):
@@ -198,7 +164,7 @@ def check_driver_health(verbose=True):
         
         if not installed:
             print(f"\n{Colors.YELLOW}[!] Windows nécessite le pilote Npcap (mode WinPcap API-compatible) pour la capture en direct.{Colors.RESET}")
-            ans = input("Souhaitez-vous télécharger et installer Npcap automatiquement ? [O/n] : ").strip().lower()
+            ans = input("Afficher les instructions d'installation manuelle de Npcap ? [O/n] : ").strip().lower()
             if ans in ("", "o", "oui", "y", "yes"):
                 installed = install_npcap_windows()
 
@@ -422,9 +388,10 @@ def main():
 
     print_banner()
 
-    # Step 1: Auto-check and install Python dependencies
+    # Step 1: Check Python dependencies (no automatic installation)
     print(f"{Colors.BOLD}[*] Initialisation de l'environnement NetScan...{Colors.RESET}")
-    check_and_install_python_packages()
+    if not check_python_packages():
+        return
 
     if args.check:
         print(f"\n{Colors.BOLD}--- Diagnostics Système & Pilotes ---{Colors.RESET}")

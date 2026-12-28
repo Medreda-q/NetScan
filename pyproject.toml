@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "netscan"
@@ -49,23 +49,40 @@ Issues = "https://github.com/Medreda-q/NetScan/issues"
 netscan = "netscan:main"
 
 [tool.setuptools]
-py-modules = ["detection_engine", "dashboard", "netscan", "alerting", "report_generator", "i18n", "config_loader"]
+py-modules = [
+    "detection_engine",
+    "dashboard",
+    "netscan",
+    "alerting",
+    "report_generator",
+    "i18n",
+    "config_loader",
+    "geoip_resolver",
+    "ui_charts",
+    "ui_components",
+]
 
 [tool.ruff]
 target-version = "py39"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "ANN"]
+select = ["E", "W", "F", "I", "UP"]
 ignore = [
-    "ANN101",  # self type annotation not needed
-    "ANN102",  # cls type annotation not needed
-    "E501",    # line too long (handled per file)
+    "E501",  # line too long (handled case-by-case)
+    "E402",  # module import not at top of file (needed for asyncio fix)
+    "F401",  # imported but unused (some are conditional imports)
+    "UP007",  # Use X | Y for union types (Python 3.9 compat)
 ]
+
+[tool.ruff.lint.isort]
+known-first-party = ["detection_engine", "alerting", "netscan", "report_generator", "i18n", "config_loader"]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["S101"]  # assert allowed in tests
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "."]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-

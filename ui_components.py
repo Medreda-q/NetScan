@@ -64,15 +64,14 @@ def render_header(
                     {logo_html}
                 </div>
                 <div class="hero-title-group">
-                    <div class="hero-badge">DUAL-LAYER NIDS / IPS  --  ISOLATION FOREST ENGINE</div>
                     <h1>{title}</h1>
-                    <p>
-                        {subtitle}
-                        &nbsp;--&nbsp; <i>{author}</i>
-                    </p>
+                    <p>{subtitle} &nbsp;/&nbsp; <i>{author}</i></p>
                 </div>
             </div>
-
+            <div class="hero-right">
+                <span class="hero-status-pill">{lbl}</span>
+                <span class="hero-clock">{clock_str}</span>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -99,7 +98,7 @@ def render_kpi_row(
     lbl, cls_name = threat_tuple
     top_ip_display = top_attacker if top_attacker and top_attacker != "N/A" else "None"
 
-    syn_cls = "kpi-danger" if syn_per_sec > 100 else ("kpi-warning" if syn_per_sec > 20 else "kpi-teal")
+    syn_cls = "kpi-danger" if syn_per_sec > 100 else ("kpi-warning" if syn_per_sec > 20 else "kpi-cyan")
     alerts_cls = "kpi-danger" if active_alerts > 0 else "kpi-safe"
     attacker_cls = "kpi-danger" if top_ip_display != "None" else "kpi-muted"
 
@@ -111,7 +110,7 @@ def render_kpi_row(
                 <span class="kpi-lbl">{t("kpi_total", lang=l)}</span>
             </div>
             <div class="kpi-card">
-                <span class="kpi-val {syn_cls}">{syn_per_sec:.1f} <small style="font-size:0.55em; font-weight:500;">/s</small></span>
+                <span class="kpi-val {syn_cls}">{syn_per_sec:.1f} <small style="font-size:0.55em; font-weight:500; color:inherit;">/s</small></span>
                 <span class="kpi-lbl">{t("kpi_syn_rate", lang=l)}</span>
             </div>
             <div class="kpi-card">
@@ -119,12 +118,12 @@ def render_kpi_row(
                 <span class="kpi-lbl">{t("kpi_active_alerts", lang=l)}</span>
             </div>
             <div class="kpi-card">
-                <span class="kpi-val {attacker_cls}" style="font-size:1.15rem; font-family:'JetBrains Mono',monospace;">{top_ip_display}</span>
+                <span class="kpi-val {attacker_cls}" style="font-size:1.1rem;">{top_ip_display}</span>
                 <span class="kpi-lbl">{t("kpi_top_attacker", lang=l)}</span>
             </div>
-            <div class="kpi-card" style="display:flex; flex-direction:column; justify-content:center; align-items:flex-start;">
+            <div class="kpi-card">
                 <span class="threat-level-pill {cls_name}">{lbl}</span>
-                <span class="kpi-lbl" style="margin-top:0.4rem;">{t("kpi_global_threat", lang=l)}</span>
+                <span class="kpi-lbl">{t("kpi_global_threat", lang=l)}</span>
             </div>
         </div>
         """,
@@ -171,14 +170,12 @@ def render_empty_state(title: str, description: str) -> None:
 
 
 def render_section_header(title: str, tag: Optional[str] = None) -> None:
-    """Render a styled section header with glowing rule and optional tag."""
-    tag_html = f'<span class="section-tag">{tag}</span>' if tag else ""
+    """Render a plain section header. The tag argument is kept for compatibility but not shown."""
     st.markdown(
         f"""
         <div class="section-header">
             <h3>{title}</h3>
             <div class="section-line"></div>
-            {tag_html}
         </div>
         """,
         unsafe_allow_html=True,
@@ -286,16 +283,16 @@ def render_alerts_table(
         inplace=True,
     )
 
-    # Style function for severity badges and attack types
+    # Style function for severity badges (oktsec/GitHub-dark tokens)
     def _style_severity(val):
         v = str(val).upper()
         if "CRIT" in v:
-            return "background-color: rgba(248,113,113,0.22); color: #fca5a5; font-weight: 700; border-left: 3px solid #f87171;"
+            return "background-color: rgba(248,81,73,0.12); color: #f85149; font-weight: 600; border-left: 3px solid #f85149;"
         elif "HIGH" in v or "ELEV" in v or "ALTO" in v:
-            return "background-color: rgba(251,146,60,0.22); color: #fdba74; font-weight: 700; border-left: 3px solid #fb923c;"
-        elif "MED" in v or "MOY" in v:
-            return "background-color: rgba(250,204,21,0.18); color: #fde047; font-weight: 600; border-left: 3px solid #facc15;"
-        return "background-color: rgba(52,211,153,0.15); color: #6ee7b7; font-weight: 600; border-left: 3px solid #34d399;"
+            return "background-color: rgba(219,109,40,0.10); color: #db6d28; font-weight: 600; border-left: 3px solid #db6d28;"
+        elif "MED" in v or "MOY" in v or "MOV" in v:
+            return "background-color: rgba(88,166,255,0.10); color: #58a6ff; font-weight: 500; border-left: 3px solid #58a6ff;"
+        return "background-color: transparent; color: #8b949e; font-weight: 500; border-left: 3px solid #6e7681;"
 
     styled = display_df.style.map(_style_severity, subset=[sev_col_name])
     st.dataframe(styled, use_container_width=True, height=280)

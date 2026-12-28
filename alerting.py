@@ -18,33 +18,61 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 
-AUDIT_LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alerts_history.json")
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+from config_loader import get as cfg
+
+
+def _audit_log_path() -> str:
+    """Resolve the audit log path from config.yaml (relative to this module)."""
+    configured = cfg("alerting.log_file", "alerts_history.json")
+    if not configured:
+        configured = "alerts_history.json"
+    if os.path.isabs(configured):
+        return configured
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), configured)
+
+
+AUDIT_LOG_FILE = _audit_log_path()
+
+
+def _max_entries() -> int:
+    try:
+        return max(1, int(cfg("alerting.max_entries", 1000)))
+    except (TypeError, ValueError):
+        return 1000
+
+
+_PREFS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state", "alerting_prefs.json")
 
 
 def load_config():
-    """Load persistent configuration."""
-    default_config = {
-        "log_file": "alerts_history.json",
-        "auto_firewall_rule": True,
+    """Load alerting settings: defaults from config.yaml, overrides from UI preferences."""
+    result = {
+        "log_file": cfg("alerting.log_file", "alerts_history.json"),
+        "max_entries": _max_entries(),
+        "auto_firewall_rule": bool(cfg("alerting.auto_firewall_rule", True)),
     }
-    if os.path.exists(CONFIG_FILE):
+    if os.path.exists(_PREFS_FILE):
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+            with open(_PREFS_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                default_config.update(data)
-        except Exception:
-            pass
-    return default_config
+            if isinstance(data, dict):
+                result.update({k: v for k, v in data.items() if k in result})
+        except Exception as exc:
+            logger.warning("Failed to read alerting preferences: %s", exc)
+    return result
 
 
 def save_config(config_dict):
-    """Save persistent configuration to JSON file."""
+    """Save UI alerting preferences to state/alerting_prefs.json (config.yaml stays untouched)."""
     try:
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(config_dict, f, indent=2)
+        os.makedirs(os.path.dirname(_PREFS_FILE), exist_ok=True)
+        current = load_config()
+        current.update({k: v for k, v in config_dict.items() if k in current})
+        with open(_PREFS_FILE, "w", encoding="utf-8") as f:
+            json.dump(current, f, indent=2)
         return True
-    except Exception:
+    except Exception as exc:
+        logger.error("Failed to save alerting preferences: %s", exc)
         return False
 
 
@@ -102,7 +130,8 @@ def log_security_event(alert_data, filepath=None):
     origin = alert_data.get("origin", "Live Surveillance")
     description = alert_data.get("description", "")
     recommendation = alert_data.get("recommendation", "")
-    firewall_rule = alert_data.get("firewall_rule") or generate_firewall_rule(src_address)
+    auto_firewall = bool(cfg("alerting.auto_firewall_rule", True))
+    firewall_rule = alert_data.get("firewall_rule") or (generate_firewall_rule(src_address) if auto_firewall else "# Génération automatique désactivée")
     alert_id = alert_data.get("id") or f"ALT-{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
 
     record = {
@@ -132,7 +161,7 @@ def log_security_event(alert_data, filepath=None):
                 return True, "Événement déjà consigné dans le journal."
 
     events.insert(0, record)
-    events = events[:1000]  # Cap at 1000 entries
+    events = events[:_max_entries()]
 
     ok = save_security_events(events, target_path)
     if ok:
@@ -149,14 +178,15 @@ def save_security_events(events, filepath=None):
     try:
         tmp_file = f"{target_path}.tmp"
         with open(tmp_file, "w", encoding="utf-8") as f:
-            json.dump(events[:1000], f, indent=2, ensure_ascii=False)
+            json.dump(events[:_max_entries()], f, indent=2, ensure_ascii=False)
         if os.path.exists(target_path):
             os.replace(tmp_file, target_path)
         else:
             os.rename(tmp_file, target_path)
         logger.debug("Audit log saved: %d events → %s", len(events), target_path)
         return True
-    except Exception:
+    except Exception as exc:
+        logger.error("Failed to save audit log %s: %s", target_path, exc)
         return False
 
 
@@ -195,7 +225,8 @@ def load_security_events(filepath=None):
                         normalized.append(item)
                 return normalized
             return []
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to read audit log %s: %s", target_path, exc)
         return []
 
 

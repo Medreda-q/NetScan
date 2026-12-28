@@ -30,7 +30,6 @@ from datetime import datetime
 
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 # Windows asyncio fix -- must be set before importing pyshark
 if os.name == "nt":
@@ -43,6 +42,7 @@ if os.name == "nt":
 from alerting import (
     generate_firewall_rule,
     load_config as load_alert_config,
+    load_security_events,
     log_security_event,
     save_config as save_alert_config,
 )
@@ -61,7 +61,9 @@ from detection_engine import (
     detect_anomalies,
     detect_window_anomalies,
     extract_features,
+    filter_local_packets,
     get_available_interfaces,
+    get_local_ip,
     load_alerts,
     save_alerts,
     score_monitoring_window,
@@ -129,7 +131,7 @@ def get_logo_data_uri() -> str:
 # PAGE CONFIGURATION & STYLES
 # ------------------------------------------------------------------------------
 st.set_page_config(
-    page_title="NetScan -- Intelligent NIDS/IPS Platform",
+    page_title=cfg("dashboard.page_title", "NetScan -- NIDS/IPS Console"),
     page_icon=LOGO_PNG if os.path.exists(LOGO_PNG) else None,
     layout="wide",
     initial_sidebar_state="expanded",
@@ -139,9 +141,9 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    header[data-testid="stHeader"] { display: none !important; height: 0px !important; }
+    header[data-testid="stHeader"] { background: transparent !important; height: auto !important; }
     .stDeployButton, [data-testid="stDeployButton"] { display: none !important; }
-    #MainMenu, [data-testid="stToolbar"], [data-testid="stHeaderActionElements"] { display: none !important; }
+    #MainMenu, [data-testid="stHeaderActionElements"] { display: none !important; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -152,26 +154,6 @@ if os.path.exists(CSS_FILE):
     with open(CSS_FILE, "r", encoding="utf-8") as f:
         st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
 
-# GSAP micro-animations injection
-components.html(
-    """
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script>
-      window.addEventListener("DOMContentLoaded", () => {
-        try {
-          const parentDoc = window.parent.document;
-          const hero = parentDoc.querySelector(".netscan-hero");
-          if (hero) gsap.from(hero, { y: -12, opacity: 0, duration: 0.5, ease: "power3.out" });
-          const kpis = parentDoc.querySelectorAll(".kpi-card");
-          if (kpis.length > 0) gsap.from(kpis, { y: 10, opacity: 0, duration: 0.4, stagger: 0.04, ease: "back.out(1.4)" });
-          const panels = parentDoc.querySelectorAll(".threat-card, .glass-panel");
-          if (panels.length > 0) gsap.from(panels, { y: 15, opacity: 0, duration: 0.45, stagger: 0.05, ease: "power2.out" });
-        } catch (e) {}
-      });
-    </script>
-    """,
-    height=0,
-)
 
 
 
@@ -207,13 +189,12 @@ with st.sidebar:
         f'''
         <div class="sidebar-hero">
             {_logo_html}
-            <div class="sidebar-hero-title">NetScan<br/>Anomaly Shield</div>
+            <div class="sidebar-hero-title">NetScan<br/>Field Console</div>
             <div class="sidebar-hero-author">{_t("app_author", default="Mohamed Reda QIYAOUI")}</div>
         </div>
         ''',
         unsafe_allow_html=True,
     )
-    st.markdown('<hr style="border-color:rgba(255,255,255,0.06); margin:0.6rem 0 0.8rem;"/>', unsafe_allow_html=True)
 
     _curr_lang = st.session_state.get('lang', _DEFAULT_LANG)
 
@@ -257,7 +238,7 @@ if _active_page == 'pcap':
         with st.spinner(f"Analyse en cours sur {filename}..."):
             packet_df = load_and_detect_packets(file_bytes, filename)
 
-        window_size = 5
+        window_size = int(cfg("layer2.window_size_seconds", 5))
         with st.spinner(f"Agregation comportementale ({window_size}s)..."):
             window_df = aggregate_windows(packet_df, window_size=window_size)
             window_df = detect_window_anomalies(window_df)
@@ -439,10 +420,10 @@ if _active_page == 'live':
             live_iface = chosen_opt
 
     with c_dur:
-        calib_dur = st.slider("Duree Calibration (s)", min_value=5, max_value=60, value=15, step=5)
+        calib_dur = st.slider("Duree Calibration (s)", min_value=5, max_value=60, value=min(60, max(5, int(cfg("live.calibration_seconds", 15)))), step=5)
 
     with c_win:
-        win_sz = st.slider("Fenetre d'Analyse (s)", min_value=1, max_value=15, value=5, step=1)
+        win_sz = st.slider("Fenetre d'Analyse (s)", min_value=1, max_value=15, value=min(15, max(1, int(cfg("live.monitor_window_seconds", 5)))), step=1)
 
     btn_col1, btn_col2, _ = st.columns([1.2, 1.2, 3])
     with btn_col1:
@@ -474,6 +455,7 @@ if _active_page == 'live':
 
             calib_start = time.time()
             calib_chunks = []
+            _local_ip = get_local_ip() if cfg("live.exclude_local_ip", True) else None
 
             try:
                 while (time.time() - calib_start) < calib_dur:
@@ -482,14 +464,18 @@ if _active_page == 'live':
                     elapsed = time.time() - calib_start
                     pb.progress(min(1.0, elapsed / calib_dur))
                     status_box.info(f"Phase 1 -- Calibration : Capture du trafic ({int(calib_dur - elapsed)}s restantes)...")
-                    chunk = capture_live_packets(interface=live_iface, timeout=1.5)
+                    chunk = filter_local_packets(capture_live_packets(interface=live_iface, timeout=1.5), _local_ip)
                     if not chunk.empty:
                         calib_chunks.append(chunk)
 
                 calib_df = pd.concat(calib_chunks, ignore_index=True) if calib_chunks else pd.DataFrame(columns=PACKET_COLUMNS)
                 status_box.info("Entrainement de l'Isolation Forest de reference...")
 
-                scaler, model, _ = calibrate_baseline(calib_df, window_size=win_sz, contamination=0.05)
+                scaler, model, _ = calibrate_baseline(
+                    calib_df,
+                    window_size=win_sz,
+                    contamination=float(cfg("layer2.contamination", 0.02)),
+                )
                 st.session_state.live_scaler = scaler
                 st.session_state.live_model = model
                 st.session_state.live_baseline_calibrated = True
@@ -510,7 +496,11 @@ if _active_page == 'live':
         else:
             status_box.success("Surveillance Active -- Capture et evaluation en temps reel...")
             try:
-                window_raw = capture_live_packets(interface=live_iface, timeout=float(win_sz))
+                _local_ip = get_local_ip() if cfg("live.exclude_local_ip", True) else None
+                window_raw = filter_local_packets(
+                    capture_live_packets(interface=live_iface, timeout=float(win_sz)),
+                    _local_ip,
+                )
                 st.session_state.live_total_windows += 1
                 st.session_state.live_total_packets += len(window_raw)
 
@@ -585,22 +575,20 @@ if _active_page == 'live':
                     geo_info = resolve_ip_geo(src_ip)
                     st.markdown(
                         f"""
-                        <div class="threat-card threat-critical {pulse_class}" style="margin-bottom:0.75rem;">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div class="threat-card threat-critical {pulse_class}">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.8rem; flex-wrap:wrap;">
                                 <div>
                                     <span class="threat-level-pill threat-level-critical">CRITICAL</span>
-                                    <b style="color:#ffffff; margin-left:0.6rem; font-size:1.05rem;">{al.get('Anomaly_Type', 'Attaque')}</b>
-                                    <code style="color:#38bdf8; margin-left:0.8rem; font-size:0.95rem;">{src_ip}</code>
-                                    <span style="color:#2dd4bf; font-size:0.85rem; margin-left:0.8rem; font-weight:600;">{geo_info['display']}</span>
+                                    <span class="ns-card-title">{al.get('Anomaly_Type', 'Attaque')}</span>
+                                    <span class="ns-ip" style="margin-left:0.7rem;">{src_ip}</span>
+                                    <span class="ns-info" style="margin-left:0.7rem; font-size:0.95rem;">{geo_info['display']}</span>
                                 </div>
-                                <div style="color:#94a3b8; font-size:0.85rem;">
-                                    {al.get('timestamp_str', '')}
-                                </div>
+                                <div class="ns-card-time">{al.get('timestamp_str', '')}</div>
                             </div>
-                            <div style="font-size:0.85rem; color:#94a3b8; margin-top:0.4rem;">
-                                Paquets: <span style="color:#2dd4bf;">{al.get('packet_count', 0)}</span> &nbsp;|&nbsp;
-                                Ports Cibles: <span style="color:#f87171;">{al.get('unique_dst_ports', 0)}</span> &nbsp;|&nbsp;
-                                Flags SYN: <span style="color:#facc15;">{al.get('syn_count', 0)}</span>
+                            <div class="ns-card-meta" style="margin-top:0.45rem; margin-bottom:0;">
+                                Packets: <span class="ns-warn">{al.get('packet_count', 0)}</span> &nbsp;/&nbsp;
+                                Target ports: <span class="ns-alert">{al.get('unique_dst_ports', 0)}</span> &nbsp;/&nbsp;
+                                SYN flags: <span class="ns-amber">{al.get('syn_count', 0)}</span>
                             </div>
                         </div>
                         """,
@@ -717,34 +705,32 @@ if _active_page == 'alerts':
             st.markdown(
                 f"""
                 <div class="threat-card {card_class}">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.8rem; flex-wrap:wrap; margin-bottom:0.45rem;">
                         <div>
                             <span class="threat-level-pill threat-level-{sev.lower()}">{sev}</span>
-                            <span style="font-weight:700; font-size:1.05rem; margin-left:0.6rem; color:#ffffff;">
-                                {al.get('anomaly_type', 'Menace Inconnue')}
-                            </span>
-                            <span style="color:#64748b; font-size:0.8rem; margin-left:0.6rem;">ID: {al.get('id', 'ALT')}</span>
+                            <span class="ns-card-title">{al.get('anomaly_type', 'Unknown threat')}</span>
+                            <span class="ns-card-id">ID: {al.get('id', 'ALT')}</span>
                         </div>
-                        <div style="color:#94a3b8; font-size:0.82rem;">
-                            {al.get('timestamp', '')} &nbsp;|&nbsp; <i>{al.get('origin', 'Systeme')}</i>
+                        <div class="ns-card-time">
+                            {al.get('timestamp', '')} &nbsp;/&nbsp; <i>{al.get('origin', 'System')}</i>
                         </div>
                     </div>
-                    <div style="font-size:0.88rem; color:#cbd5e1; margin-bottom:0.4rem;">
-                        <b>IP Source :</b> <code style="color:#38bdf8; font-size:0.95rem;">{src_ip}</code>
-                        &nbsp;&nbsp;--&nbsp;&nbsp;
-                        <b>Origine Geo :</b> <span style="color:#2dd4bf; font-weight:600;">{geo_info['display']}</span>
-                        &nbsp;&nbsp;--&nbsp;&nbsp;
-                        <b>Volume Paquets :</b> <span style="color:#2dd4bf;">{al.get('packet_count', 0):,}</span>
-                        &nbsp;&nbsp;--&nbsp;&nbsp;
-                        <b>Ports Cibles :</b> <span style="color:#f87171;">{al.get('unique_dst_ports', 0):,}</span>
-                        &nbsp;&nbsp;--&nbsp;&nbsp;
-                        <b>Flags SYN :</b> <span style="color:#facc15;">{al.get('syn_count', 0):,}</span>
+                    <div class="ns-card-meta">
+                        <b>Source IP:</b> <span class="ns-ip">{src_ip}</span>
+                        &nbsp;/&nbsp;
+                        <b>Geo origin:</b> <span class="ns-info">{geo_info['display']}</span>
+                        &nbsp;/&nbsp;
+                        <b>Packets:</b> <span class="ns-warn">{al.get('packet_count', 0):,}</span>
+                        &nbsp;/&nbsp;
+                        <b>Target ports:</b> <span class="ns-alert">{al.get('unique_dst_ports', 0):,}</span>
+                        &nbsp;/&nbsp;
+                        <b>SYN flags:</b> <span class="ns-amber">{al.get('syn_count', 0):,}</span>
                     </div>
-                    <div style="font-size:0.85rem; color:#94a3b8; line-height:1.4;">
+                    <div class="ns-card-desc">
                         {al.get('description', '')}
                     </div>
                     <div class="mitigation-code">
-                        <span><b>IPS Mitigation :</b> <code>{fw_rule}</code></span>
+                        <span><b>IPS mitigation:</b> <code>{fw_rule}</code></span>
                     </div>
                 </div>
                 """,
@@ -849,11 +835,11 @@ if _active_page == 'settings':
         )
         st.markdown(
             """
-            <div style="font-size:0.9rem; color:#cbd5e1; line-height:1.7;">
-                Moteur Niveau 1 (Paquets) : <span style="color:#34d399; font-weight:700;">ACTIF (Isolation Forest)</span><br>
-                Moteur Niveau 2 (Comportement) : <span style="color:#34d399; font-weight:700;">ACTIF (5s Windows)</span><br>
-                Interface Sniffer : <span style="color:#2dd4bf; font-weight:600;">PyShark / Scapy Hybride</span><br>
-                IPS Kernel Firewall : <span style="color:#22d3ee; font-weight:600;">Windows Netsh / Linux Iptables</span>
+            <div class="ns-card-meta" style="line-height:1.9;">
+                Layer 1 engine (packets): <span class="ns-ok">ACTIVE (Isolation Forest)</span><br>
+                Layer 2 engine (behavior): <span class="ns-ok">ACTIVE (5 s fixed windows)</span><br>
+                Capture backend: <span class="ns-info">PyShark / Scapy hybrid</span><br>
+                IPS firewall: <span class="ns-ip">Windows netsh / Linux iptables (command generation)</span>
             </div>
             """,
             unsafe_allow_html=True,

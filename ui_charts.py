@@ -34,14 +34,14 @@ def _get_lang(lang: Optional[str] = None) -> str:
 # ------------------------------------------------------------------------------
 # PALETTE & DESIGN CONSTANTS
 # ------------------------------------------------------------------------------
-C_TEAL = "#2dd4bf"
-C_CYAN = "#22d3ee"
-C_DANGER = "#f87171"
-C_WARNING = "#fb923c"
-C_SAFE = "#34d399"
-C_MUTED = "#64748b"
-C_DARK_BG = "rgba(11, 17, 26, 0.65)"
-C_BORDER = "rgba(45, 212, 191, 0.15)"
+C_TEAL = "#58a6ff"
+C_CYAN = "#79c0ff"
+C_DANGER = "#f85149"
+C_WARNING = "#db6d28"
+C_SAFE = "#3fb950"
+C_MUTED = "#6e7681"
+C_DARK_BG = "rgba(13, 17, 23, 0)"
+C_BORDER = "#30363d"
 
 ATTACK_COLORS = {
     "Port Scan": C_DANGER,
@@ -51,38 +51,38 @@ ATTACK_COLORS = {
     "Normal": C_TEAL,
     "Retransmission": C_WARNING,
     "Reset Flag": C_DANGER,
-    "High Packet Length": "#facc15",
+    "High Packet Length": "#d29922",
     "High Latency": C_SAFE,
-    "Unexpected Protocol": "#38bdf8",
-    "Malformed Packet": "#c084fc",
+    "Unexpected Protocol": "#58a6ff",
+    "Malformed Packet": "#bc8cff",
     "Other": C_MUTED,
 }
 
 BASE_LAYOUT = dict(
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor=C_DARK_BG,
-    font=dict(family="Plus Jakarta Sans, sans-serif", color="#94a3b8", size=11),
+    font=dict(family="Inter, system-ui, sans-serif", color="#8b949e", size=11),
     margin=dict(l=45, r=20, t=35, b=35),
     xaxis=dict(
-        gridcolor="rgba(51, 65, 85, 0.25)",
-        zerolinecolor="rgba(51, 65, 85, 0.3)",
-        tickfont=dict(color="#64748b", size=10),
+        gridcolor="rgba(48, 54, 61, 0.65)",
+        zerolinecolor="rgba(48, 54, 61, 0.9)",
+        tickfont=dict(color="#6e7681", size=10),
     ),
     yaxis=dict(
-        gridcolor="rgba(51, 65, 85, 0.25)",
-        zerolinecolor="rgba(51, 65, 85, 0.3)",
-        tickfont=dict(color="#64748b", size=10),
+        gridcolor="rgba(48, 54, 61, 0.65)",
+        zerolinecolor="rgba(48, 54, 61, 0.9)",
+        tickfont=dict(color="#6e7681", size=10),
     ),
     legend=dict(
-        bgcolor="rgba(15, 23, 42, 0.85)",
+        bgcolor="#161b22",
         bordercolor=C_BORDER,
         borderwidth=1,
-        font=dict(color="#f1f5f9", size=10),
+        font=dict(color="#e6edf3", size=10),
     ),
     hoverlabel=dict(
-        bgcolor="#0f172a",
+        bgcolor="#161b22",
         bordercolor=C_TEAL,
-        font=dict(color="#f1f5f9", size=12),
+        font=dict(color="#ffffff", size=12),
     ),
 )
 
@@ -122,7 +122,7 @@ def create_syn_timeseries_chart(window_df: pd.DataFrame, lang: Optional[str] = N
             line=dict(color=C_TEAL, width=2.2),
             name=t("chart_syn_nominal", lang=l),
             fill="tozeroy",
-            fillcolor="rgba(45, 212, 191, 0.08)",
+            fillcolor="rgba(88, 166, 255, 0.08)",
             hovertemplate="Time: %{x}s<br>SYN: %{y} pkts<extra>Nominal</extra>",
         )
     )
@@ -150,7 +150,7 @@ def create_syn_timeseries_chart(window_df: pd.DataFrame, lang: Optional[str] = N
     layout.update(
         title=dict(
             text=t("chart_syn_title", lang=l),
-            font=dict(color="#f1f5f9", size=13),
+            font=dict(color="#e6edf3", size=13),
         ),
         xaxis_title=x_title,
         yaxis_title=t("chart_syn_count", lang=l),
@@ -180,10 +180,10 @@ def create_attack_distribution_donut(window_df: pd.DataFrame, lang: Optional[str
             labels=labels,
             values=values,
             hole=0.62,
-            marker=dict(colors=colors, line=dict(color="#07090e", width=2.5)),
+            marker=dict(colors=colors, line=dict(color="#0d1117", width=2)),
             textinfo="percent+label",
             textposition="outside",
-            textfont=dict(color="#f1f5f9", size=11),
+            textfont=dict(color="#e6edf3", size=11),
             hovertemplate="<b>%{label}</b><br>Count: %{value} (%{percent})<extra></extra>",
         )
     )
@@ -192,7 +192,7 @@ def create_attack_distribution_donut(window_df: pd.DataFrame, lang: Optional[str
     layout.update(
         title=dict(
             text=t("chart_donut_title", lang=l),
-            font=dict(color="#f1f5f9", size=13),
+            font=dict(color="#e6edf3", size=13),
         ),
         height=320,
         showlegend=False,
@@ -237,7 +237,7 @@ def create_top_sources_bar(
             orientation="h",
             marker=dict(
                 color=colors,
-                line=dict(color="rgba(255,255,255,0.1)", width=0.5),
+                line=dict(color="rgba(240,246,252,0.08)", width=0.5),
             ),
             hovertemplate="IP: %{y}<br>Packets: %{x:,}<extra></extra>",
         )
@@ -247,7 +247,7 @@ def create_top_sources_bar(
     layout.update(
         title=dict(
             text=t("chart_top_ips_title", lang=l, n=top_n),
-            font=dict(color="#f1f5f9", size=13),
+            font=dict(color="#e6edf3", size=13),
         ),
         xaxis_title=t("chart_pkt_count", lang=l),
         yaxis_title=t("col_source_ip", lang=l),
@@ -274,7 +274,7 @@ def create_anomaly_score_histogram(scores: pd.Series, contamination: float = 0.0
             marker=dict(
                 color=C_TEAL,
                 opacity=0.8,
-                line=dict(color="#07090e", width=1),
+                line=dict(color="#0d1117", width=1),
             ),
             name="Score Distribution",
             hovertemplate="Score: %{x}<br>Count: %{y}<extra></extra>",
@@ -297,7 +297,7 @@ def create_anomaly_score_histogram(scores: pd.Series, contamination: float = 0.0
     layout.update(
         title=dict(
             text=t("chart_hist_title", lang=l),
-            font=dict(color="#f1f5f9", size=13),
+            font=dict(color="#e6edf3", size=13),
         ),
         xaxis_title=t("chart_hist_score", lang=l),
         yaxis_title=t("chart_hist_samples", lang=l),
@@ -326,7 +326,7 @@ def create_layer1_scatter(packet_df: pd.DataFrame, lang: Optional[str] = None) -
             x=normal.index.tolist(),
             y=normal["Length"].tolist(),
             mode="markers",
-            marker=dict(color="#0d9488", size=3, opacity=0.35),
+            marker=dict(color="#6e7681", size=3, opacity=0.35),
             name="Normal",
             hovertemplate="Packet #%{x}<br>Length: %{y} bytes<extra>Normal</extra>",
         )
@@ -356,7 +356,7 @@ def create_layer1_scatter(packet_df: pd.DataFrame, lang: Optional[str] = None) -
     layout.update(
         title=dict(
             text=t("chart_l1_title", lang=l),
-            font=dict(color="#f1f5f9", size=13),
+            font=dict(color="#e6edf3", size=13),
         ),
         xaxis_title=t("chart_l1_pkt_num", lang=l),
         yaxis_title=t("chart_l1_pkt_len", lang=l),

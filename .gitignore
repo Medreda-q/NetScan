@@ -39,3 +39,16 @@ venv.bak/
 
 # Streamlit logs
 .streamlit/
+
+# NetScan generated runtime artifacts
+alerts_history.json
+alerts_history.json.tmp
+logs/
+state/
+analyzed_capture_packets.csv
+analyzed_capture_windows.csv
+rapport_incident_*.html
+rapport_alertes_*.csv
+rapport_soc.csv
+rapport_soc.json
+scratch/
