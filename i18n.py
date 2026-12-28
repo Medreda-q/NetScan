@@ -17,7 +17,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 _LOCALE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locales")
-_SUPPORTED = {"fr": "Français ", "en": "English ", "es": "Español "}
+_SUPPORTED = {"fr": "Français", "en": "English", "es": "Español"}
 _DEFAULT_LANG = "fr"
 
 _cache: dict[str, dict[str, Any]] = {}

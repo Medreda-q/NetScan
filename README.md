@@ -58,10 +58,12 @@ Operating independently of traditional signature databases, NetScan detects nove
 - **Zero-Day & Anomaly-Centric**: Detects abnormal behaviors without requiring predefined signature rules or signature update subscriptions.
 - **Dual-Layer ML Pipeline**: Combines per-frame forensic inspection (Layer 1) with time-windowed behavioral clustering (Layer 2).
 - **Calibrate-Then-Monitor Paradigm**: Learns the target network's specific operational baseline dynamically before transitioning into live monitoring mode.
-- **Interactive SOC Dashboard**: Complete dark-mode web console featuring live threat counters, scatter plots, packet inspectors, and filterable audit logs.
-- **Automated Defensive Remediation**: Generates instant kernel-level firewall mitigation syntax (`iptables` for Linux, `netsh advfirewall` for Windows) for identified attacker IPs.
+- **Interactive SOC Dashboard**: Dark-mode web console with live threat counters, scatter plots, packet inspectors, and filterable audit logs. It has five pages: PCAP analysis, live monitoring, SOC incident center, audit & IPS, and settings.
+- **Multilingual Interface**: Full French, English, and Spanish translation. Change the language from the sidebar or the Settings page without a restart.
+- **Defensive Remediation**: Generates firewall mitigation command syntax (`iptables` for Linux, `netsh advfirewall` for Windows) for identified attacker IPs. NetScan never applies the rules automatically.
 - **Executive Forensic Report Export**: One-click generation of standalone HTML and printable PDF incident reports complete with KPIs, threat classifications, and NIST SP 800-61 / CIS Controls remediation guidelines.
-- **Cross-Platform & Self-Bootstrapping**: Automatic dependency verification, driver checks, and one-click launchers for both Linux/Kali and Windows environments.
+- **Safe Environment Checks**: The launcher verifies Python packages, capture drivers (Npcap on Windows, TShark for PyShark), and permissions, then shows clear manual fix instructions. It never installs packages or drivers automatically.
+- **Configurable**: All thresholds, timings, paths, and UI options live in `config.yaml`. No need to edit Python files.
 
 ---
 
@@ -187,9 +189,11 @@ NetScan includes an integrated reporting engine ([report_generator.py](report_ge
 - Built-in print styling allowing direct 1-click **"Print to PDF"** from any standard web browser.
 
 ### 3. Persistent SOC Audit Trail
-All detections are permanently recorded in `alerts_history.json` and exportable as CSV:
+All detections are permanently recorded in `alerts_history.json`. The dashboard also exports them as JSON, and the terminal export writes CSV:
 - Preserves timestamp, source IP, classified attack type, severity (`CRITICAL`, `HIGH`, `MEDIUM`), port count, and recommended firewall rule.
 - Searchable and filterable by severity and IP directly within both the CLI and web dashboard.
+- The size of the log is capped by `alerting.max_entries` in `config.yaml` (default: 1000 entries).
+- Alert preferences are saved in `state/alerting_prefs.json`. Application logs go to `logs/netscan.log`.
 
 ---
 
@@ -241,8 +245,11 @@ flowchart TD
 
 ### Driver & Packet Capture Requirements
 Live packet capture requires access to raw network sockets or specialized capture drivers:
-- **Windows**: Install [Npcap](https://npcap.com/#download). During installation, ensure you select **"Install Npcap in WinPcap API-compatible Mode"**. Run your terminal or IDE as **Administrator** (`net start npcap`).
+- **Windows**: Install [Npcap](https://npcap.com/#download). During installation, select **"Install Npcap in WinPcap API-compatible Mode"**. Run your terminal or IDE as **Administrator** (`net start npcap`).
+- **Windows (PyShark)**: Install Wireshark or TShark so the `tshark` command is in your PATH. Without it, PyShark cannot capture and NetScan automatically falls back to Scapy.
 - **Linux / macOS**: Requires raw socket capabilities. Execute capture commands with `sudo` or grant `cap_net_raw,cap_net_admin` capabilities to your Python binary.
+
+The installation steps above are manual by design. NetScan checks what is missing and tells you what to install, but it does not download or install drivers for you.
 
 ### Installation
 
@@ -268,13 +275,15 @@ Live packet capture requires access to raw network sockets or specialized captur
    pip install -r requirements.txt
    ```
 
+   `requirements.txt` installs the Python packages only. Install Npcap and TShark separately when you need live capture on Windows.
+
 ---
 
 ## Usage Guide
 
 ### 1. Unified Kali-Style Terminal Launcher (Recommended)
 
-NetScan includes an interactive terminal launcher ([netscan.py](netscan.py)) with automated environment bootstrapping, dependency checks, and driver validation:
+NetScan includes an interactive terminal launcher ([netscan.py](netscan.py)) with environment checks and clear error messages for missing packages or capture drivers:
 
 ```bash
 # Windows
@@ -334,21 +343,35 @@ python netscan.py --dashboard
   <img src="assets/netscan_dashboard.png" alt="NetScan Real-Time Web Console & Anomaly Detector" width="100%" />
 </p>
 
-The web console provides three unified operational modules:
+The interface is translated into French, English, and Spanish. The sidebar has a language selector, and the Settings page shows the same option. You can change the language at any time without a restart.
 
-1. ** Analyse de Capture (PCAP)**:
+The web console has five pages:
+
+1. **PCAP Forensic Analysis** (`Analyse Forensique PCAP`):
    - Drag-and-drop `.pcap` or `.pcapng` files for deep analysis.
    - Microscopic Layer 1 inspection (retransmissions, RST spikes, packet size distribution).
    - Macroscopic Layer 2 behavioral charts (interactive 2D scatter plots of port diversity vs. packet counts).
-   - Direct export of executive incident reports.
-2. ** Surveillance Réseau en Direct (Live)**:
-   - Select any detected physical or virtual network interface.
-   - Configure calibration time and surveillance window durations.
-   - Real-time stream scoring with dynamic alert tables and live incident logging.
-3. ** Centre de Notifications & Historique des Incidents**:
+   - Send alerts to the SOC incident register.
+   - Export the executive incident report.
+2. **Live Monitoring** (`Surveillance Live`):
+   - Select a detected network interface, the default interface, or type a custom name.
+   - Configure calibration time and analysis window duration.
+   - Real-time stream scoring with live anomaly cards and incident logging.
+   - Shows short, exact errors when Npcap or TShark is missing.
+3. **SOC Incident Center** (`Centre de Notifications`):
+   - View all recorded incidents in cards.
    - Filter incidents by severity (`CRITICAL`, `HIGH`, `MEDIUM`) or IP address.
    - View recommended firewall isolation commands.
-   - Export audit logs to CSV or clear history.
+   - Export incidents to JSON, send incidents to the SOC register, or clear the log.
+4. **Audit & IPS** (`Audit & IPS`):
+   - Generate a firewall block rule for an IP and target OS (`windows` or `linux`).
+   - Enable or disable automatic firewall rule generation in alert preferences.
+   - View the persistent audit trail from `alerts_history.json`.
+5. **Settings & Languages** (`Paramètres & Langues`):
+   - Choose the interface language (`Français`, `English`, `Español`).
+   - View the status of Layer 1, Layer 2, the capture backend, and firewall command generation.
+
+The visual theme uses a dark GitHub-style palette. The `.streamlit/config.toml` file sets the theme, and `assets/css/dashboard.css` holds the layout and font rules.
 
 ---
 
@@ -432,9 +455,12 @@ NetScan/
 ├── detection_engine.py         # Core dual-layer Isolation Forest & live capture engine
 ├── geoip_resolver.py           # Offline IP geolocation display helper
 ├── i18n.py                     # Interface translations (FR / EN / ES)
-├── locales/                    # Translation JSON files
+├── locales/                    # Translation files: fr.json, en.json, es.json
+├── logs/                       # Generated at runtime: netscan.log
+├── state/                      # Generated at runtime: alerting_prefs.json
+├── .streamlit/config.toml      # Dark theme settings for Streamlit
 ├── netscan.py                  # Kali-style terminal launcher & environment checker
-├── netscan.bat                 # Windows one-click execution script
+├── netscan.bat                 # Windows launcher script
 ├── netscan.sh                  # Linux / Kali shell launcher
 ├── report_generator.py         # Executive HTML & printable PDF report builder
 ├── requirements.txt            # Python package dependencies
@@ -447,7 +473,20 @@ NetScan/
 
 ## Configuration
 
-All tunable settings live in `config.yaml`: contamination per layer, Layer 2 scan/flood thresholds, live capture timings, alert log path/limit, and dashboard options. The code reads these values at startup. Edit the YAML file instead of changing Python constants.
+All tunable settings live in `config.yaml`:
+
+| Section | What it controls |
+| :--- | :--- |
+| `app` | App version, default language (`fr`, `en`, `es`), log level, and log file path. |
+| `layer1` | Per-packet Isolation Forest contamination, random seed, and feature list. |
+| `layer2` | Window size, contamination, and the scan and flood thresholds. |
+| `live` | Calibration time, monitor window, and local-IP filtering. |
+| `alerting` | Audit log path, maximum entries, and automatic firewall rule generation. |
+| `dashboard` | Page title, maximum table rows, and chart height. |
+
+The code reads these values at startup. Edit the YAML file instead of changing Python constants.
+
+Interface text lives in the `locales/` JSON files. Every key must exist in all three files (`fr.json`, `en.json`, `es.json`).
 
 ---
 

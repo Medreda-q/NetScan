@@ -223,7 +223,8 @@ section[data-testid="stSidebar"] {
 }
 
 /* Hide the widget label ("Navigation") above the menu */
-section[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+section[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stWidgetLabel"],
+section[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stWidgetLabel"] * {
   display: none !important;
   visibility: hidden !important;
   height: 0 !important;
@@ -231,15 +232,20 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] > label {
   padding: 0 !important;
 }
 
+section[data-testid="stSidebar"] [data-testid="stRadio"] {
+  padding-top: var(--sp-3);
+}
+
 section[data-testid="stSidebar"] [data-testid="stRadio"] > div {
   gap: 2px !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+/* The option itself may be the label element (Streamlit 1.62) */
+section[data-testid="stSidebar"] [data-testid="stRadioOption"] {
   display: flex !important;
   align-items: center !important;
   padding: 7px 12px !important;
-  margin: 0 !important;
+  margin: 0 0 2px 0 !important;
   border-radius: var(--radius-sm) !important;
   font-family: var(--font-sans) !important;
   font-size: 15px !important;
@@ -252,13 +258,24 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] label {
   transition: background 0.12s ease, color 0.12s ease !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+section[data-testid="stSidebar"] [data-testid="stRadioOption"] label {
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  width: 100% !important;
+  cursor: pointer !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover {
   background: var(--surface2) !important;
   color: var(--text) !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] label[data-checked="true"],
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+section[data-testid="stSidebar"] [data-testid="stRadioOption"][data-checked="true"],
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) {
   background: var(--surface2) !important;
   color: var(--text) !important;
   font-weight: 600 !important;

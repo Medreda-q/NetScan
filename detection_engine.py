@@ -745,23 +745,48 @@ def detect_window_anomalies(window_df):
 # ==============================================================================
 
 
-def _format_permission_error(interface=None, raw_error=""):
-    """Format clear, OS-specific actionable guidance when live capture cannot start."""
-    iface_str = f" on interface '{interface}'" if interface else ""
-    return (
-        f"\n{'='*75}\n"
-        f"[LIVE CAPTURE PERMISSION / DRIVER ERROR]\n"
-        f"Unable to capture live packets{iface_str}.\n"
-        f"Detail: {raw_error}\n\n"
-        f"Live packet capture requires elevated privileges and capture drivers:\n"
-        f"  • Windows: Install Npcap (https://npcap.com) with 'WinPcap API-compatible Mode' enabled.\n"
-        f"             Verify the Npcap service is running ('net start npcap') and run your\n"
-        f"             terminal or IDE as Administrator.\n"
-        f"  • Linux / macOS: Run with root / sudo permissions:\n"
-        f"             sudo python detection_engine.py\n"
-        f"             or sudo python3 -m streamlit run dashboard.py\n"
-        f"{'='*75}\n"
-    )
+def _short_error(err, limit=180):
+    """Return a one-line, readable version of an error message."""
+    text = " ".join(str(err or "").split())
+    if len(text) > limit:
+        text = text[: limit - 3].rstrip() + "..."
+    return text
+
+
+def _error_reason(backend, err):
+    """Map a backend error to one short, exact sentence."""
+    msg = _short_error(err, 400)
+    low = msg.lower()
+    if not msg:
+        return None
+    if "tshark not found" in low or ("tshark" in low and "not found" in low):
+        return f"{backend}: TShark was not found. Install Wireshark or TShark."
+    if "winpcap is not installed" in low or "npcap" in low or "winpcap" in low:
+        return f"{backend}: Npcap is not installed. Install it from https://npcap.com/#download and check 'WinPcap API-compatible Mode'."
+    if "permission" in low or "access is denied" in low or "not permitted" in low or "operation not permitted" in low:
+        return f"{backend}: permission denied. Run the terminal or IDE as Administrator (Windows) or with sudo (Linux/macOS)."
+    if "no such device" in low or "interface" in low and ("not found" in low or "does not exist" in low):
+        return f"{backend}: network interface '{msg}' was not found."
+    return f"{backend} error: {msg}"
+
+
+def _format_permission_error(interface=None, raw_error="", pyshark_error=None, scapy_error=None):
+    """Build a short error that names the exact live-capture problem(s)."""
+    lines = ["Live packet capture could not start."]
+    if interface:
+        lines.append(f"Interface: {interface}")
+
+    if pyshark_error or scapy_error:
+        for backend, err in (("PyShark", pyshark_error), ("Scapy", scapy_error)):
+            reason = _error_reason(backend, err)
+            if reason:
+                lines.append(f"- {reason}")
+        return "\n".join(lines)
+
+    reason = _error_reason("Capture", raw_error)
+    if reason:
+        lines.append(f"- {reason}")
+    return "\n".join(lines)
 
 
 def get_available_interfaces():
@@ -861,8 +886,11 @@ def capture_live_packets(interface=None, timeout=5):
             return pd.DataFrame(data, columns=PACKET_COLUMNS)
 
         except Exception as e_scapy:
-            combined_err = f"PyShark: {last_err} | Scapy: {e_scapy}"
-            err_msg = _format_permission_error(interface, combined_err)
+            err_msg = _format_permission_error(
+                interface,
+                pyshark_error=last_err,
+                scapy_error=e_scapy,
+            )
             raise PermissionError(err_msg) from e_scapy
 
 

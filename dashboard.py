@@ -235,11 +235,11 @@ if _active_page == 'pcap':
         file_bytes = uploaded_file.getvalue()
         filename = uploaded_file.name
 
-        with st.spinner(f"Analyse en cours sur {filename}..."):
+        with st.spinner(_t("spin_analyzing", filename=filename)):
             packet_df = load_and_detect_packets(file_bytes, filename)
 
         window_size = int(cfg("layer2.window_size_seconds", 5))
-        with st.spinner(f"Agregation comportementale ({window_size}s)..."):
+        with st.spinner(_t("spin_aggregating", seconds=window_size)):
             window_df = aggregate_windows(packet_df, window_size=window_size)
             window_df = detect_window_anomalies(window_df)
 
@@ -332,7 +332,7 @@ if _active_page == 'pcap':
                 "time": str(w.get("time_window", "-")),
                 "source_ip": src_addr,
                 "geo_origin": geo_info["display"],
-                "target_ip": f"{int(w.get('unique_dst_ips', 1))} cible(s)",
+                "target_ip": _t("targets_count", count=int(w.get('unique_dst_ips', 1))),
                 "attack_type": str(w.get("Anomaly_Type", "Anomalie")),
                 "severity": "CRITICAL" if w.get("Anomaly_Type") == "Flood / DDoS" else "HIGH",
                 "anomaly_score": round(float(w.get("anomaly_score", -0.85)), 4),
@@ -356,7 +356,7 @@ if _active_page == 'pcap':
 
         with col_btn2:
             if not active_anom_windows.empty:
-                if st.button("Transmettre les Alertes au SOC", type="primary", use_container_width=True):
+                if st.button(_t("btn_send_soc"), type="primary", use_container_width=True):
                     added_count = 0
                     for _, a_row in active_anom_windows.iterrows():
                         rec = create_alert_record(
@@ -372,7 +372,7 @@ if _active_page == 'pcap':
                         )
                         add_alert(rec)
                         added_count += 1
-                    st.success(f"{added_count} incident(s) transmis au registre SOC !")
+                    st.success(_t("toast_sent_soc", count=added_count))
                     time.sleep(0.5)
                     st.rerun()
 
@@ -410,20 +410,22 @@ if _active_page == 'live':
     c_iface, c_dur, c_win = st.columns([2, 1, 1])
     with c_iface:
         avail_ifaces = get_available_interfaces()
-        iface_opts = ["Interface par defaut"] + avail_ifaces + ["Interface personnalisee..."]
-        chosen_opt = st.selectbox(_t("live_interface", default="Interface Reseau"), options=iface_opts)
-        if chosen_opt == "Interface personnalisee...":
-            live_iface = st.text_input("Nom de l'interface :", value="eth0")
-        elif chosen_opt == "Interface par defaut":
+        _iface_default = _t("live_iface_default")
+        _iface_custom = _t("live_iface_custom")
+        iface_opts = [_iface_default] + avail_ifaces + [_iface_custom]
+        chosen_opt = st.selectbox(_t("live_interface"), options=iface_opts)
+        if chosen_opt == _iface_custom:
+            live_iface = st.text_input(_t("live_iface_name"), value="eth0")
+        elif chosen_opt == _iface_default:
             live_iface = None
         else:
             live_iface = chosen_opt
 
     with c_dur:
-        calib_dur = st.slider("Duree Calibration (s)", min_value=5, max_value=60, value=min(60, max(5, int(cfg("live.calibration_seconds", 15)))), step=5)
+        calib_dur = st.slider(_t("live_calib_slider"), min_value=5, max_value=60, value=min(60, max(5, int(cfg("live.calibration_seconds", 15)))), step=5)
 
     with c_win:
-        win_sz = st.slider("Fenetre d'Analyse (s)", min_value=1, max_value=15, value=min(15, max(1, int(cfg("live.monitor_window_seconds", 5)))), step=1)
+        win_sz = st.slider(_t("live_win_slider"), min_value=1, max_value=15, value=min(15, max(1, int(cfg("live.monitor_window_seconds", 5)))), step=1)
 
     btn_col1, btn_col2, _ = st.columns([1.2, 1.2, 3])
     with btn_col1:
@@ -450,7 +452,7 @@ if _active_page == 'live':
     if st.session_state.live_monitoring_active:
         # Phase 1: Baseline Calibration
         if not st.session_state.live_baseline_calibrated:
-            status_box.info(f"Phase 1 -- Calibration en cours ({calib_dur}s). Apprentissage du profil nominal...")
+            status_box.info(_t("live_phase1_start", seconds=calib_dur))
             pb = prog_box.progress(0.0)
 
             calib_start = time.time()
@@ -463,13 +465,13 @@ if _active_page == 'live':
                         st.rerun()
                     elapsed = time.time() - calib_start
                     pb.progress(min(1.0, elapsed / calib_dur))
-                    status_box.info(f"Phase 1 -- Calibration : Capture du trafic ({int(calib_dur - elapsed)}s restantes)...")
+                    status_box.info(_t("live_phase1_progress", seconds=int(calib_dur - elapsed)))
                     chunk = filter_local_packets(capture_live_packets(interface=live_iface, timeout=1.5), _local_ip)
                     if not chunk.empty:
                         calib_chunks.append(chunk)
 
                 calib_df = pd.concat(calib_chunks, ignore_index=True) if calib_chunks else pd.DataFrame(columns=PACKET_COLUMNS)
-                status_box.info("Entrainement de l'Isolation Forest de reference...")
+                status_box.info(_t("live_training"))
 
                 scaler, model, _ = calibrate_baseline(
                     calib_df,
@@ -480,7 +482,7 @@ if _active_page == 'live':
                 st.session_state.live_model = model
                 st.session_state.live_baseline_calibrated = True
                 prog_box.empty()
-                status_box.success("Baseline calibree avec succes. Passage en phase d'inference active !")
+                status_box.success(_t("live_calib_done"))
                 time.sleep(0.8)
                 st.rerun()
             except (PermissionError, RuntimeError) as pe:
@@ -490,11 +492,11 @@ if _active_page == 'live':
             except Exception as e_cal:
                 st.session_state.live_monitoring_active = False
                 prog_box.empty()
-                status_box.error(f"Erreur de calibration : {e_cal}")
+                status_box.error(_t("live_calib_error", error=e_cal))
 
         # Phase 2: Active Monitoring Loop
         else:
-            status_box.success("Surveillance Active -- Capture et evaluation en temps reel...")
+            status_box.success(_t("live_active"))
             try:
                 _local_ip = get_local_ip() if cfg("live.exclude_local_ip", True) else None
                 window_raw = filter_local_packets(
@@ -529,7 +531,7 @@ if _active_page == 'live':
                             syn_count=row.get("syn_count", 0),
                             avg_packet_length=row.get("avg_packet_length", 0.0),
                             time_window=row.get("time_window"),
-                            origin=f"Live ({live_iface or 'defaut'})",
+                            origin=_t("live_origin", iface=live_iface or _t("live_iface_default_name")),
                         )
                         add_alert(alt)
                         log_security_event({
@@ -543,7 +545,7 @@ if _active_page == 'live':
 
             except Exception as e_mon:
                 st.session_state.live_monitoring_active = False
-                status_box.error(f"Surveillance interrompue : {e_mon}")
+                status_box.error(_t("live_stopped_error", error=e_mon))
 
     # Display Live KPIs & Incident Feed
     if st.session_state.live_baseline_calibrated or st.session_state.live_flagged_rows:
@@ -578,17 +580,17 @@ if _active_page == 'live':
                         <div class="threat-card threat-critical {pulse_class}">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.8rem; flex-wrap:wrap;">
                                 <div>
-                                    <span class="threat-level-pill threat-level-critical">CRITICAL</span>
-                                    <span class="ns-card-title">{al.get('Anomaly_Type', 'Attaque')}</span>
+                                    <span class="threat-level-pill threat-level-critical">{_t("severity_critical")}</span>
+                                    <span class="ns-card-title">{al.get('Anomaly_Type', _t("live_anomaly_fallback"))}</span>
                                     <span class="ns-ip" style="margin-left:0.7rem;">{src_ip}</span>
                                     <span class="ns-info" style="margin-left:0.7rem; font-size:0.95rem;">{geo_info['display']}</span>
                                 </div>
                                 <div class="ns-card-time">{al.get('timestamp_str', '')}</div>
                             </div>
                             <div class="ns-card-meta" style="margin-top:0.45rem; margin-bottom:0;">
-                                Packets: <span class="ns-warn">{al.get('packet_count', 0)}</span> &nbsp;/&nbsp;
-                                Target ports: <span class="ns-alert">{al.get('unique_dst_ports', 0)}</span> &nbsp;/&nbsp;
-                                SYN flags: <span class="ns-amber">{al.get('syn_count', 0)}</span>
+                                {_t("field_packets")}: <span class="ns-warn">{al.get('packet_count', 0)}</span> &nbsp;/&nbsp;
+                                {_t("field_target_ports")}: <span class="ns-alert">{al.get('unique_dst_ports', 0)}</span> &nbsp;/&nbsp;
+                                {_t("field_syn_flags")}: <span class="ns-amber">{al.get('syn_count', 0)}</span>
                             </div>
                         </div>
                         """,
@@ -636,7 +638,17 @@ if _active_page == 'alerts':
     col_s1, col_s2, col_act = st.columns([1.5, 2.5, 1.2])
     all_label_f = _t("filter_all_f", default="Toutes")
     with col_s1:
-        sev_choice = st.selectbox(_t("filter_sev_label", default="Filtrer par Severite"), [all_label_f, "CRITICAL", "HIGH", "MEDIUM"], key="soc_sev_choice")
+        _sev_names = {
+            "CRITICAL": _t("severity_critical"),
+            "HIGH": _t("severity_high"),
+            "MEDIUM": _t("severity_medium"),
+        }
+        sev_choice = st.selectbox(
+            _t("filter_sev_label"),
+            [all_label_f, "CRITICAL", "HIGH", "MEDIUM"],
+            format_func=lambda v: _sev_names.get(v, v),
+            key="soc_sev_choice",
+        )
     with col_s2:
         ip_filter = st.text_input(_t("filter_ip", default="Filtrer par IP Source"), placeholder=_t("filter_ip_placeholder", default="ex. 10.0.2.15"), key="soc_ip_filter").strip()
 
@@ -645,7 +657,7 @@ if _active_page == 'alerts':
         st.write("")
         if st.button(_t("btn_clear_log", default="Vider le Registre"), use_container_width=True):
             clear_alerts()
-            st.warning("Registre reinitialise.")
+            st.warning(_t("toast_log_cleared"))
             time.sleep(0.5)
             st.rerun()
 
@@ -666,7 +678,7 @@ if _active_page == 'alerts':
         with exp_c1:
             st.download_button(_t("btn_export_csv", default="Exporter CSV"), csv_data, "rapport_soc.csv", "text/csv", use_container_width=True)
         with exp_c2:
-            st.download_button("Exporter JSON", json_data, "rapport_soc.json", "application/json", use_container_width=True)
+            st.download_button(_t("btn_export_json"), json_data, "rapport_soc.json", "application/json", use_container_width=True)
         with exp_c3:
             report_html = generate_html_incident_report(
                 session_stats={
@@ -695,8 +707,15 @@ if _active_page == 'alerts':
             _t("empty_alerts_desc", default="Importez un fichier PCAP ou lancez la surveillance pour enregistrer de nouvelles alertes."),
         )
     else:
+        _sev_labels = {
+            "CRITICAL": _t("severity_critical"),
+            "HIGH": _t("severity_high"),
+            "MEDIUM": _t("severity_medium"),
+            "LOW": _t("severity_low"),
+        }
         for al in disp_alerts:
             sev = al.get("severity", "MEDIUM")
+            sev_label = _sev_labels.get(str(sev).upper(), str(sev))
             card_class = "threat-critical" if sev == "CRITICAL" else ("threat-high" if sev == "HIGH" else "threat-medium")
             src_ip = al.get("src_address", "-")
             geo_info = resolve_ip_geo(src_ip)
@@ -707,30 +726,30 @@ if _active_page == 'alerts':
                 <div class="threat-card {card_class}">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:0.8rem; flex-wrap:wrap; margin-bottom:0.45rem;">
                         <div>
-                            <span class="threat-level-pill threat-level-{sev.lower()}">{sev}</span>
-                            <span class="ns-card-title">{al.get('anomaly_type', 'Unknown threat')}</span>
+                            <span class="threat-level-pill threat-level-{sev.lower()}">{sev_label}</span>
+                            <span class="ns-card-title">{al.get('anomaly_type', _t("unknown_threat"))}</span>
                             <span class="ns-card-id">ID: {al.get('id', 'ALT')}</span>
                         </div>
                         <div class="ns-card-time">
-                            {al.get('timestamp', '')} &nbsp;/&nbsp; <i>{al.get('origin', 'System')}</i>
+                            {al.get('timestamp', '')} &nbsp;/&nbsp; <i>{al.get('origin', _t("origin_system"))}</i>
                         </div>
                     </div>
                     <div class="ns-card-meta">
-                        <b>Source IP:</b> <span class="ns-ip">{src_ip}</span>
+                        <b>{_t("field_source_ip")}:</b> <span class="ns-ip">{src_ip}</span>
                         &nbsp;/&nbsp;
-                        <b>Geo origin:</b> <span class="ns-info">{geo_info['display']}</span>
+                        <b>{_t("field_geo_origin")}:</b> <span class="ns-info">{geo_info['display']}</span>
                         &nbsp;/&nbsp;
-                        <b>Packets:</b> <span class="ns-warn">{al.get('packet_count', 0):,}</span>
+                        <b>{_t("field_packets")}:</b> <span class="ns-warn">{al.get('packet_count', 0):,}</span>
                         &nbsp;/&nbsp;
-                        <b>Target ports:</b> <span class="ns-alert">{al.get('unique_dst_ports', 0):,}</span>
+                        <b>{_t("field_target_ports")}:</b> <span class="ns-alert">{al.get('unique_dst_ports', 0):,}</span>
                         &nbsp;/&nbsp;
-                        <b>SYN flags:</b> <span class="ns-amber">{al.get('syn_count', 0):,}</span>
+                        <b>{_t("field_syn_flags")}:</b> <span class="ns-amber">{al.get('syn_count', 0):,}</span>
                     </div>
                     <div class="ns-card-desc">
                         {al.get('description', '')}
                     </div>
                     <div class="mitigation-code">
-                        <span><b>IPS mitigation:</b> <code>{fw_rule}</code></span>
+                        <span><b>{_t("field_ips_mitigation")}:</b> <code>{fw_rule}</code></span>
                     </div>
                 </div>
                 """,
@@ -748,48 +767,48 @@ if _active_page == 'audit':
     col_ips1, col_ips2 = st.columns(2)
     with col_ips1:
         st.markdown(
-            """
+            f"""
             <div class="glass-panel-title">
                 <span class="dot-indicator"></span>
-                Generateur de Regle de Blocage Pare-Feu
+                {_t("panel_fw")}
             </div>
             """,
             unsafe_allow_html=True,
         )
-        test_ip = st.text_input("Adresse IP a neutraliser :", value="10.0.2.15")
-        os_target = st.selectbox("Systeme d'exploitation cible", ["windows", "linux"])
+        test_ip = st.text_input(_t("audit_ip_label"), value="10.0.2.15")
+        os_target = st.selectbox(_t("audit_os_label"), ["windows", "linux"])
 
         if test_ip:
             fw_cmd = generate_firewall_rule(test_ip, os_type=os_target)
             st.code(fw_cmd, language="bash" if os_target == "linux" else "powershell")
-            st.caption("Copiez cette commande dans un terminal administrateur/root pour neutraliser l'attaquant.")
+            st.caption(_t("audit_copy_hint"))
 
     with col_ips2:
         st.markdown(
-            """
+            f"""
             <div class="glass-panel-title">
                 <span class="dot-indicator"></span>
-                Configuration du Module Alerting
+                {_t("panel_alert_cfg")}
             </div>
             """,
             unsafe_allow_html=True,
         )
         cur_cfg = load_alert_config()
-        auto_block = st.checkbox("Generation automatique de regle pare-feu", value=cur_cfg.get("auto_firewall_rule", True))
-        if st.button("Enregistrer les Preferences", use_container_width=True):
+        auto_block = st.checkbox(_t("audit_auto_block"), value=cur_cfg.get("auto_firewall_rule", True))
+        if st.button(_t("btn_save_prefs"), use_container_width=True):
             cur_cfg["auto_firewall_rule"] = auto_block
             save_alert_config(cur_cfg)
-            st.success("Parametres d'alerting sauvegardes !")
+            st.success(_t("toast_prefs_saved"))
 
     st.write("")
-    render_section_header("Audit Trail Persistant", "ALERTS_HISTORY.JSON")
+    render_section_header(_t("sec_audit_trail"))
     audit_records = load_security_events()
     if audit_records:
         st.dataframe(pd.DataFrame(audit_records), use_container_width=True, height=260)
     else:
         render_empty_state(
-            _t("audit_no_events", default="Aucun incident enregistre dans l'audit trail"),
-            "Le journal d'audit est actuellement vide. Les attaques et detections futures seront automatiquement archivees ici.",
+            _t("audit_no_events"),
+            _t("audit_empty_desc"),
         )
 
 
@@ -802,10 +821,10 @@ if _active_page == 'settings':
     c_cfg1, c_cfg2 = st.columns([1.2, 1.8])
     with c_cfg1:
         st.markdown(
-            """
+            f"""
             <div class="glass-panel-title">
                 <span class="dot-indicator"></span>
-                Choix de la Langue
+                {_t("panel_lang")}
             </div>
             """,
             unsafe_allow_html=True,
@@ -813,7 +832,7 @@ if _active_page == 'settings':
         _lang_names = {'fr': 'Français (FR)', 'en': 'English (EN)', 'es': 'Español (ES)'}
         _curr_lang = st.session_state.get('lang', _DEFAULT_LANG)
         _sel_lang = st.selectbox(
-            "Langue de l'interface",
+            _t("lang_selector"),
             _LANGS,
             format_func=lambda x: _lang_names.get(x, x.upper()),
             index=_LANGS.index(_curr_lang) if _curr_lang in _LANGS else 0,
@@ -825,21 +844,21 @@ if _active_page == 'settings':
 
     with c_cfg2:
         st.markdown(
-            """
+            f"""
             <div class="glass-panel-title">
                 <span class="dot-indicator"></span>
-                Etat des Moteurs de Detection
+                {_t("panel_engines")}
             </div>
             """,
             unsafe_allow_html=True,
         )
         st.markdown(
-            """
+            f"""
             <div class="ns-card-meta" style="line-height:1.9;">
-                Layer 1 engine (packets): <span class="ns-ok">ACTIVE (Isolation Forest)</span><br>
-                Layer 2 engine (behavior): <span class="ns-ok">ACTIVE (5 s fixed windows)</span><br>
-                Capture backend: <span class="ns-info">PyShark / Scapy hybrid</span><br>
-                IPS firewall: <span class="ns-ip">Windows netsh / Linux iptables (command generation)</span>
+                {_t("engines_l1")} <span class="ns-ok">{_t("engines_active")} (Isolation Forest)</span><br>
+                {_t("engines_l2")} <span class="ns-ok">{_t("engines_active")} ({_t("engines_l2_value")})</span><br>
+                {_t("engines_capture")} <span class="ns-info">{_t("engines_capture_value")}</span><br>
+                {_t("engines_fw")} <span class="ns-ip">{_t("engines_fw_value")}</span>
             </div>
             """,
             unsafe_allow_html=True,

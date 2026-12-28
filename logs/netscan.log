@@ -368,3 +368,258 @@ Traceback (most recent call last):
 ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
 2026-12-28 23:09:04  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
 2026-12-28 23:09:04  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:10:18  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:10:27  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:10:27  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:32  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:10:33  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:10:33  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:27  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:38  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:38  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:43  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:43  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:44  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:44  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:45  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:45  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:46  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:46  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:48  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:48  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:50  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:50  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:51  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:51  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:11:51  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:11:51  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:15:59  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:15:59  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:16:02  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:16:02  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:16:04  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:16:04  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:16:04  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:16:04  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:09  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:17:09  ERROR     asyncio — Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DevLab\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-12-28 23:17:10  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:10  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:16  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:16  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:18  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:18  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:18  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:18  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:49  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:49  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:17:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:17:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:09  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:13  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:13  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:17  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:17  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:18  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:18  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:29  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:29  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:30  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:30  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:31  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:31  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:33  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:33  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:34  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:34  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:35  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:35  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:37  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:37  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:19:42  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:19:42  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:50  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:51  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:51  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:51  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:51  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:52  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:52  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:53  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:53  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:54  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:54  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:55  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:55  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:55  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:55  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:55  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:55  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:55  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:55  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:55  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:55  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:56  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:56  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:56  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:56  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:56  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:56  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:56  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:56  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:56  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:56  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:56  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:56  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:57  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:57  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:57  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:57  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:57  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:57  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:22:57  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:22:57  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:20  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:27  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:27  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:29  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:29  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:31  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:31  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:32  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:32  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:33  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:33  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:34  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:34  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:23:37  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:23:37  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:25:46  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:25:46  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:28:10  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:28:10  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:28:28  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:28:28  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:28:29  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:28:29  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
+2026-12-28 23:28:29  INFO      config_loader — Config loaded from C:\Users\DevLab\Documents\GitHub\Personal Projects\NetScan\config.yaml
+2026-12-28 23:28:29  INFO      config_loader — Logging initialised — level=INFO  file=logs/netscan.log
